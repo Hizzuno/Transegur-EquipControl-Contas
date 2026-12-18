@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0a2d6e">
+<title>EquipControl - Gestão de Contas</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<script>
+(function(){try{if(localStorage.getItem('gc_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef3fc;--surface:#ffffff;--surface2:#eef3fb;--border:#dbe3f1;
+  --text:#0f172a;--text2:#5b6b86;--text3:#8d9ab1;
+  --accent:#0a2d6e;--primary:#1d4ed8;--primary-h:#1e40af;--link:#0a2d6e;
+  --green:#157347;--green-bg:#d8f3e3;--amber:#a85a00;--amber-bg:#fff1d6;
+  --red:#c1121f;--red-bg:#fde8ea;--blue:#1d4ed8;--blue-bg:#e0ecff;--gray-bg:#e9edf4;
+  --row-hover:#f1f6ff;--input-bg:#ffffff;--head-grad:linear-gradient(90deg,#eaf1ff,#dbe8ff);
+  --shadow:0 12px 40px rgba(15,23,42,.08);--overlay:rgba(15,23,42,.55);
+  --body-bg:linear-gradient(135deg,#eef2ff 0%,#f8fafc 45%,#dbeafe 100%);
+  --header-bg:linear-gradient(90deg,#0a2d6e,#1560bd);
+  --head:'Syne',system-ui,sans-serif;--body:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+html[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0b1220;--surface:#111a2e;--surface2:#1a2540;--border:#2a3855;
+  --text:#e6ebf6;--text2:#a3afc7;--text3:#74829e;
+  --accent:#93c5fd;--primary:#2563eb;--primary-h:#1d4ed8;--link:#93c5fd;
+  --green:#6ee7a8;--green-bg:#0f2f23;--amber:#fbbf55;--amber-bg:#3a2a0c;
+  --red:#ff8a94;--red-bg:#3a1520;--blue:#8ec1ff;--blue-bg:#142a4d;--gray-bg:#1a2540;
+  --row-hover:#16223d;--input-bg:#0e1627;--head-grad:linear-gradient(90deg,#16233f,#1a2c52);
+  --shadow:0 12px 40px rgba(0,0,0,.4);--overlay:rgba(2,6,16,.72);
+  --body-bg:linear-gradient(135deg,#0a1020 0%,#0d1526 45%,#0b1a33 100%);
+  --header-bg:linear-gradient(90deg,#071733,#0f3a7a);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+body{background:var(--body-bg);background-attachment:fixed;color:var(--text);font-family:var(--body);min-height:100vh;font-size:14px;}
+button,input,select,textarea{font-family:inherit;color:inherit;}
+.hide{display:none !important;}
+
+/* LOGIN */
+#login-screen{position:fixed;inset:0;background:linear-gradient(135deg,#0a2d6e,#1d4ed8,#60a5fa);z-index:9000;display:flex;align-items:center;justify-content:center;padding:16px;}
+html[data-theme="dark"] #login-screen{background:linear-gradient(135deg,#050b18,#0a2d6e,#1d4ed8);}
+.login-box{background:var(--surface);border-radius:18px;padding:40px 40px 32px;width:100%;max-width:420px;box-shadow:0 32px 80px rgba(0,0,0,.4);}
+.login-logo{font-family:var(--head);font-size:28px;font-weight:800;letter-spacing:-.5px;color:var(--text);}
+.login-logo em{font-style:normal;color:var(--primary);}
+.login-sub{color:var(--text2);font-size:13px;margin:4px 0 24px;}
+.login-fg{margin-bottom:14px;}
+.login-fg label{display:block;font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--text2);margin-bottom:6px;}
+.login-fg input{width:100%;background:var(--input-bg);border:1.5px solid var(--border);border-radius:12px;padding:12px 14px;font-size:15px;outline:none;}
+.login-fg input:focus{border-color:var(--primary);box-shadow:0 0 0 4px rgba(37,99,235,.18);}
+.login-btn{width:100%;background:var(--primary);color:#fff;border:none;border-radius:12px;font-family:var(--head);font-size:15px;font-weight:700;padding:14px;cursor:pointer;margin-top:6px;}
+.login-btn:hover{background:var(--primary-h);}
+.login-btn:disabled{opacity:.6;cursor:wait;}
+.login-err{background:var(--red-bg);border:1px solid #fca5a5;border-radius:9px;color:var(--red);font-size:13px;padding:10px 14px;margin-top:12px;display:none;}
+.login-footer{text-align:center;color:var(--text3);font-size:11px;margin-top:18px;}
+
+/* HEADER */
+header{background:var(--header-bg);padding:0 32px;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px;position:sticky;top:0;z-index:100;box-shadow:0 10px 30px rgba(0,0,0,.18);}
+.logo-wrap{display:flex;align-items:center;gap:12px;min-width:0;}
+.logo-icon{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,#2563eb,#1e3a8a);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(37,99,235,.35);flex:none;}
+.logo-icon svg{width:26px;height:26px;}
+.logo-title{font-family:var(--head);font-size:22px;font-weight:800;color:#fff;letter-spacing:-.5px;line-height:1.1;}
+.logo-title span{color:#93c5fd;}
+.logo-subtitle{font-size:10.5px;letter-spacing:1.4px;color:rgba(255,255,255,.7);margin-top:2px;}
+.hright{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end;}
+.hpills{display:flex;gap:8px;flex-wrap:wrap;}
+.pill{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:20px;color:#fff;font-size:12px;padding:4px 12px;white-space:nowrap;}
+.pill b{color:#ffd166;}
+.user-badge{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:22px;padding:4px 14px 4px 4px;cursor:pointer;}
+.user-badge:hover{background:rgba(255,255,255,.16);}
+.user-avatar{width:28px;height:28px;border-radius:50%;background:#1560bd;display:flex;align-items:center;justify-content:center;font-family:var(--head);font-size:12px;font-weight:800;color:#fff;}
+.user-info{display:flex;flex-direction:column;line-height:1.2;}
+.user-name{font-size:12px;font-weight:600;color:#fff;}
+.user-role{font-size:10px;color:rgba(255,255,255,.65);}
+.logout-btn{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:8px;color:#fff;cursor:pointer;font-size:11px;font-family:var(--head);font-weight:700;padding:6px 11px;}
+.logout-btn:hover{background:rgba(255,255,255,.22);}
+.theme-btn{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:50%;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:#fff;padding:0;transition:background .15s,transform .2s;}
+.theme-btn:hover{background:rgba(255,255,255,.22);transform:rotate(15deg);}
+.theme-btn svg{width:17px;height:17px;display:block;}
+.theme-btn .ico-moon{display:none;}
+html[data-theme="dark"] .theme-btn .ico-sun{display:none;}
+html[data-theme="dark"] .theme-btn .ico-moon{display:block;}
+html[data-theme="dark"] .theme-btn{color:#ffd166;}
+
+/* NAV */
+nav{background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(12px);border-bottom:2px solid var(--border);display:flex;padding:0 32px;overflow-x:auto;box-shadow:0 4px 18px rgba(0,0,0,.05);}
+nav button{background:none;border:none;border-bottom:3px solid transparent;margin-bottom:-2px;color:var(--text2);font-family:var(--head);font-size:13px;font-weight:700;padding:15px 20px;cursor:pointer;white-space:nowrap;border-radius:10px 10px 0 0;}
+nav button:hover{color:var(--link);}
+nav button.active{color:var(--link);border-bottom-color:var(--primary);background:var(--blue-bg);}
+
+main{max-width:1360px;margin:0 auto;padding:28px 32px 60px;}
+.section{display:none;}.section.active{display:block;}
+.ph{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:20px;flex-wrap:wrap;}
+.ph h1{font-family:var(--head);font-size:26px;font-weight:800;line-height:1.1;}
+.ph p{color:var(--text2);font-size:13px;margin-top:5px;}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;}
+
+/* BUTTONS */
+.btn{border:none;border-radius:12px;cursor:pointer;font-family:var(--head);font-size:13px;font-weight:700;padding:11px 20px;display:inline-flex;align-items:center;gap:7px;white-space:nowrap;transition:background .15s,border-color .15s,color .15s;}
+.btn svg{width:16px;height:16px;flex:none;}
+.btn-primary{background:var(--primary);color:#fff;box-shadow:0 6px 16px rgba(21,96,189,.22);}
+.btn-primary:hover{background:var(--primary-h);}
+.btn-ghost{background:transparent;color:var(--text);border:1.5px solid var(--border);}
+.btn-ghost:hover{border-color:var(--primary);color:var(--link);}
+.btn-green{background:var(--green-bg);color:var(--green);border:1px solid color-mix(in srgb,var(--green) 40%,transparent);}
+.btn-sm{padding:6px 12px;font-size:12px;border-radius:10px;}
+.btn:disabled{opacity:.5;cursor:not-allowed;}
+.acts{display:flex;align-items:center;justify-content:flex-end;gap:5px;flex-wrap:nowrap;white-space:nowrap;min-width:113px;}
+.btn-ic{padding:0;width:34px;height:34px;justify-content:center;border-radius:10px;background:transparent;border:1.5px solid var(--border);color:var(--text);cursor:pointer;display:inline-flex;align-items:center;}
+.btn-ic svg{width:18px;height:18px;}
+.btn-ic:hover{border-color:var(--primary);color:var(--link);}
+.btn-ic.ok{color:var(--green);border-color:color-mix(in srgb,var(--green) 45%,transparent);}
+.btn-ic.ok:hover{background:var(--green-bg);}
+.btn-ic.del{color:var(--red);border-color:color-mix(in srgb,var(--red) 45%,transparent);}
+.btn-ic.del:hover{background:var(--red-bg);}
+
+/* PANELS / STATS */
+.panel{background:var(--surface);border-radius:16px;padding:22px 24px;box-shadow:var(--shadow);position:relative;overflow:hidden;margin-bottom:20px;border:1px solid var(--border);}
+.panel::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#2563eb,#60a5fa);}
+.ptitle{font-family:var(--head);font-size:14px;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.ptitle em{color:var(--link);font-style:normal;}
+.ptitle .grow{flex:1;}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:20px;}
+.sc{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 20px;position:relative;overflow:hidden;box-shadow:var(--shadow);}
+.sc::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--bc,var(--primary));}
+.sc .lbl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text2);margin-bottom:8px;}
+.sc .val{font-family:var(--head);font-size:26px;font-weight:800;line-height:1.1;color:var(--accent);word-break:break-word;}
+.sc .sub{font-size:12px;color:var(--text3);margin-top:5px;}
+.sc.green{--bc:#16a34a;}.sc.green .val{color:var(--green);}
+.sc.amber{--bc:#d97706;}.sc.amber .val{color:var(--amber);}
+.sc.red{--bc:#dc2626;}
+
+/* SEARCH / MONTH CHIPS */
+.sr{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;}
+.sr input,.sr select{background:var(--input-bg);border:1.5px solid var(--border);border-radius:12px;font-size:13px;padding:10px 14px;outline:none;}
+.sr input{flex:1;min-width:200px;}
+.sr input:focus,.sr select:focus{border-color:var(--primary);box-shadow:0 0 0 4px rgba(37,99,235,.15);}
+.months{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin-bottom:6px;align-items:center;}
+.mchip{flex:none;background:var(--surface);border:1.5px solid var(--border);border-radius:999px;padding:7px 14px;font-family:var(--head);font-size:12px;font-weight:700;color:var(--text2);cursor:pointer;white-space:nowrap;display:inline-flex;gap:8px;align-items:center;}
+.mchip small{font-family:var(--body);font-size:11px;font-weight:600;background:var(--gray-bg);color:var(--text2);border-radius:999px;padding:1px 7px;}
+.mchip:hover{border-color:var(--primary);color:var(--link);}
+.mchip.active{background:var(--primary);border-color:var(--primary);color:#fff;}
+.mchip.active small{background:rgba(255,255,255,.22);color:#fff;}
+.mchip.add{border-style:dashed;}
+.mchip.warn small{background:var(--amber-bg);color:var(--amber);}
+.mchip.active.warn small{background:#fff;color:#a85a00;}
+
+/* TABLE */
+.tw{overflow-x:auto;border-radius:16px;background:var(--surface);box-shadow:var(--shadow);border:1px solid var(--border);}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+thead th{text-align:left;padding:11px 10px;background:var(--head-grad);color:var(--text);font-size:10.5px;text-transform:uppercase;letter-spacing:.6px;font-weight:700;border-bottom:2px solid var(--border);white-space:nowrap;user-select:none;}
+thead th.sortable{cursor:pointer;}
+thead th.sortable:hover{color:var(--link);}
+thead th .arr{opacity:.8;margin-left:3px;}
+tbody tr{border-bottom:1px solid var(--border);}
+tbody tr:hover{background:var(--row-hover);}
+tbody td{padding:11px 10px;vertical-align:middle;}
+tfoot td{padding:12px 10px;font-weight:700;background:var(--surface2);border-top:2px solid var(--border);}
+.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;}
+.mono{font-family:'Courier New',monospace;font-size:12px;font-weight:700;}
+.sub{display:block;font-size:11px;color:var(--text3);font-weight:500;margin-top:2px;}
+.empty{text-align:center;padding:44px 20px;color:var(--text2);}
+.empty .ei{font-size:38px;margin-bottom:8px;}
+tr.pend td:first-child{box-shadow:inset 4px 0 0 #f59e0b;}
+tr.wait td:first-child{box-shadow:inset 4px 0 0 var(--border);}
+tr.wait td{color:var(--text2);}
+.tcontas thead th,.tcontas tbody td{padding-left:7px;padding-right:7px;}
+.tcontas td.forn{min-width:120px;font-weight:600;}
+.tcontas td.entr{min-width:105px;max-width:170px;font-size:12px;}
+.tcontas td.obs{min-width:70px;max-width:130px;font-size:12px;}
+.tcontas .mono{font-size:11.5px;}
+.tag{display:inline-block;background:var(--gray-bg);color:var(--text2);border-radius:6px;font-size:10px;font-weight:700;padding:1px 6px;margin-left:6px;vertical-align:1px;}
+
+/* BADGES */
+.badge{display:inline-block;border-radius:999px;font-size:11px;font-weight:700;padding:4px 11px;white-space:nowrap;}
+.b-green{background:var(--green-bg);color:var(--green);}
+.b-amber{background:var(--amber-bg);color:var(--amber);}
+.b-red{background:var(--red-bg);color:var(--red);}
+.b-blue{background:var(--blue-bg);color:var(--blue);}
+.b-gray{background:var(--gray-bg);color:var(--text2);}
+.warn-ico{color:var(--amber);font-weight:800;cursor:help;margin-left:4px;}
+
+/* FORMS / MODAL */
+.overlay{position:fixed;inset:0;background:var(--overlay);z-index:200;display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px);padding:12px;}
+.overlay.open{display:flex;}
+.modal{background:var(--surface);border-radius:16px;max-width:820px;width:100%;max-height:94vh;overflow-y:auto;box-shadow:0 24px 80px rgba(0,0,0,.35);border:1px solid var(--border);}
+.modal.sm{max-width:480px;}
+.mhead{padding:20px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--surface);z-index:2;}
+.mhead h2{font-family:var(--head);font-size:17px;font-weight:800;}
+.mclose{background:var(--surface2);border:none;border-radius:50%;width:32px;height:32px;cursor:pointer;font-size:15px;color:var(--text2);}
+.mbody{padding:22px 24px 24px;}
+.fg-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+.fg label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text2);margin-bottom:6px;}
+.fg input,.fg select,.fg textarea{width:100%;background:var(--input-bg);border:1.5px solid var(--border);border-radius:12px;font-size:14px;padding:10px 13px;outline:none;}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--primary);box-shadow:0 0 0 4px rgba(37,99,235,.18);}
+.fg textarea{resize:vertical;min-height:64px;}
+.fg .hint{font-size:11px;color:var(--text3);margin-top:5px;}
+.s2{grid-column:span 2;}.s3{grid-column:span 3;}.s4{grid-column:span 4;}
+.seg{display:flex;gap:6px;margin-bottom:8px;}
+.seg label{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid var(--border);border-radius:10px;padding:8px 6px;font-size:12px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--text2);cursor:pointer;margin:0;}
+.seg input{width:auto;accent-color:var(--primary);}
+.seg label:has(input:checked){border-color:var(--primary);color:var(--link);background:var(--blue-bg);}
+.chk{display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--text);text-transform:none !important;letter-spacing:0 !important;font-weight:500 !important;}
+.chk input{width:auto;margin-top:3px;accent-color:var(--primary);}
+.prow{display:flex;align-items:center;gap:10px;margin-top:8px;}
+.prow .pl{min-width:130px;font-size:13px;color:var(--text);}
+.prow input{max-width:210px;}
+.parc-box{margin-top:10px;padding:10px 12px;border:1.5px dashed var(--border);border-radius:12px;}
+.mfoot{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap;}
+
+/* DASHBOARD */
+.dgrid{display:grid;grid-template-columns:1.3fr 1fr;gap:20px;align-items:start;}
+.dgrid .panel{margin-bottom:0;}
+.bars{display:flex;flex-direction:column;gap:10px;}
+.brow{display:grid;grid-template-columns:92px 1fr auto;gap:10px;align-items:center;cursor:pointer;}
+.brow:hover .bl{color:var(--link);}
+.bl{font-size:12px;font-weight:700;color:var(--text2);white-space:nowrap;}
+.btrack{height:20px;background:var(--surface2);border-radius:999px;overflow:hidden;display:flex;}
+.bfill{height:100%;}
+.bg-g{background:linear-gradient(90deg,#16a34a,#4ade80);}
+.bg-a{background:linear-gradient(90deg,#f59e0b,#fbbf24);}
+.bg-b{background:linear-gradient(90deg,#2563eb,#60a5fa);}
+.bv{font-size:12px;font-weight:700;white-space:nowrap;min-width:84px;text-align:right;font-variant-numeric:tabular-nums;}
+.brow.sel .bl{color:var(--link);}
+.brow.sel .btrack{outline:2px solid var(--primary);}
+.brow.forn{grid-template-columns:minmax(120px,190px) 1fr auto;cursor:default;}
+.brow.forn .bl{overflow:hidden;text-overflow:ellipsis;}
+.legend{display:flex;gap:14px;font-size:11px;color:var(--text2);margin-top:12px;flex-wrap:wrap;}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;}
+.mini{width:100%;font-size:12.5px;border-collapse:collapse;}
+.mini td{padding:9px 6px;border-bottom:1px solid var(--border);vertical-align:middle;}
+.mini tr:last-child td{border-bottom:none;}
+.mini tr.click{cursor:pointer;}
+.mini tr.click:hover{background:var(--row-hover);}
+.seldash{background:var(--surface);border:1.5px solid var(--border);border-radius:12px;font-size:13px;padding:8px 12px;font-weight:600;outline:none;}
+
+/* LOGS / USERS */
+.role-admin{background:var(--red-bg);color:var(--red);}
+.role-operador{background:var(--blue-bg);color:var(--blue);}
+.role-visualizador{background:var(--gray-bg);color:var(--text2);}
+.rolebox{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;font-size:13px;color:var(--text2);}
+.rolebox b{display:block;font-family:var(--head);color:var(--text);margin-bottom:4px;}
+#toast{position:fixed;bottom:24px;right:24px;font-family:var(--head);font-weight:700;font-size:13px;padding:13px 22px;border-radius:12px;z-index:9999;display:none;box-shadow:0 8px 32px rgba(0,0,0,.25);color:#fff;max-width:calc(100vw - 48px);}
+#toast.green{background:#157347;}#toast.red{background:#c1121f;}#toast.orange{background:#b45309;}
+#parea{display:none;}
+
+/* RESPONSIVO */
+@media(max-width:1100px){.dgrid{grid-template-columns:1fr;}.fg-grid{grid-template-columns:repeat(2,1fr);}.s3,.s4{grid-column:span 2;}.rolebox{grid-template-columns:1fr;}}
+@media(max-width:1180px){
+  .tcontas thead{display:none;}
+  .tcontas,.tcontas tbody,.tcontas tr,.tcontas td,.tcontas tfoot{display:block;width:100%;}
+  .tcontas tbody tr{border:1px solid var(--border);border-radius:14px;margin:10px;width:auto;padding:6px 4px;background:var(--surface);}
+  .tcontas tbody td{display:flex;justify-content:space-between;gap:14px;padding:6px 10px;text-align:right;max-width:none !important;min-width:0 !important;}
+  .tcontas tbody td::before{content:attr(data-label);font-weight:700;color:var(--text2);font-size:11px;text-transform:uppercase;text-align:left;flex:none;}
+  .tcontas tbody td.forn{font-size:15px;}
+  .tcontas tbody td[data-label=""]::before{display:none;}
+  .tcontas tbody td.acts-td{justify-content:flex-end;}
+  .tcontas tfoot tr{display:block;}.tcontas tfoot td{display:flex;justify-content:space-between;}
+  .tcontas .sub{display:inline;margin-left:6px;}
+  tr.pend td:first-child,tr.wait td:first-child{box-shadow:none;}
+  tr.pend{border-left:4px solid #f59e0b !important;}
+}
+@media(max-width:760px){
+  header{padding:10px 14px;}
+  .hpills{display:none;}
+  .user-info{display:none;}.user-badge{padding:4px;}
+  nav{padding:0 8px;}nav button{padding:13px 14px;}
+  main{padding:18px 14px 50px;}
+  .ph h1{font-size:22px;}
+  .panel{padding:18px 16px;}
+  .fg-grid{grid-template-columns:1fr;}.s2,.s3,.s4{grid-column:span 1;}
+  .mbody{padding:18px 16px 20px;}
+  .stats{grid-template-columns:repeat(2,1fr);gap:10px;}
+  .sc{padding:13px 14px;}.sc .val{font-size:19px;}.sc .lbl{font-size:10px;margin-bottom:5px;}
+  .brow{grid-template-columns:72px 1fr auto;}.bv{min-width:70px;}
+}
+
+/* IMPRESSÃO */
+@page{size:A4 landscape;margin:12mm;}
+@media print{
+  body{background:#fff !important;color:#000 !important;}
+  header,nav,main,.overlay,#toast,#login-screen{display:none !important;}
+  #parea{display:block !important;}
+}
+.pr h1{font-family:Arial,sans-serif;font-size:18px;margin-bottom:4px;color:#000;}
+.pr p{font-family:Arial,sans-serif;font-size:11px;color:#444;margin-bottom:10px;}
+.pr table{width:100%;border-collapse:collapse;font-family:Arial,sans-serif;font-size:10.5px;color:#000;}
+.pr th,.pr td{border:1px solid #888;padding:4px 6px;text-align:left;vertical-align:top;}
+.pr th{background:#e5e9f2 !important;text-transform:uppercase;font-size:9.5px;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+.pr td.r{text-align:right;white-space:nowrap;}
+.pr tfoot td{font-weight:700;background:#f1f3f8;}
+</style>
+</head>
+<body>
+
+<!-- ══════════ LOGIN ══════════ -->
+<div id="login-screen">
+  <form class="login-box" onsubmit="doLogin(event)">
+    <div class="login-logo">Equip<em>Control</em></div>
+    <div class="login-sub">Gestão de Contas · Contas a pagar</div>
+    <div class="login-fg"><label for="l-user">Usuário</label><input type="text" id="l-user" placeholder="Digite seu usuário" autocomplete="username" autocapitalize="none" required></div>
+    <div class="login-fg"><label for="l-pass">Senha</label><input type="password" id="l-pass" placeholder="Digite sua senha" autocomplete="current-password" required></div>
+    <button class="login-btn" id="l-btn" type="submit">Entrar</button>
+    <div class="login-err" id="l-err">Usuário ou senha incorretos.</div>
+    <div class="login-footer">Todos os acessos e alterações são registrados</div>
+  </form>
+</div>
+
+<div id="app" class="hide">
+<!-- ══════════ HEADER ══════════ -->
+<header>
+  <div class="logo-wrap">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h8l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M15 3v4h4"/><path d="M9 12h6M9 16h6"/></svg>
+    </div>
+    <div>
+      <div class="logo-title">Equip<span>Control</span></div>
+      <div class="logo-subtitle">GESTÃO DE CONTAS</div>
+    </div>
+  </div>
+  <div class="hright">
+    <div class="hpills">
+      <div class="pill">Mês: <b id="h-total">R$ 0,00</b></div>
+      <div class="pill">Contas: <b id="h-n">0</b></div>
+      <div class="pill">Não entregues: <b id="h-pend">0</b></div>
+    </div>
+    <div class="user-badge" onclick="abrirSenha()" title="Alterar minha senha">
+      <div class="user-avatar" id="hdr-avatar">?</div>
+      <div class="user-info"><span class="user-name" id="hdr-nome">—</span><span class="user-role" id="hdr-perfil">—</span></div>
+    </div>
+    <button class="logout-btn" onclick="doLogout()">Sair</button>
+    <button class="theme-btn" id="theme-toggle" onclick="toggleTheme()" type="button" title="Ativar modo noturno" aria-label="Alternar modo noturno">
+      <svg class="ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.9 1.9M16.8 16.8l1.9 1.9M5.3 18.7l1.9-1.9M16.8 7.2l1.9-1.9"/></svg>
+      <svg class="ico-moon" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>
+    </button>
+  </div>
+</header>
+
+<nav>
+  <button class="active" data-sec="dashboard" onclick="goNav('dashboard')">📊 Dashboard</button>
+  <button data-sec="contas" onclick="goNav('contas')">🧾 Contas</button>
+  <button data-sec="usuarios" id="nav-usuarios" onclick="goNav('usuarios')">👥 Usuários</button>
+  <button data-sec="logs" id="nav-logs" onclick="goNav('logs')">🔍 Logs</button>
+</nav>
+
+<main>
+<!-- ══════════ DASHBOARD ══════════ -->
+<div class="section active" id="sec-dashboard">
+  <div class="ph">
+    <div><h1>Dashboard</h1><p>Visão geral das contas a pagar</p></div>
+    <select class="seldash" id="dash-mes" onchange="selecionarMes(this.value,false)" aria-label="Mês"></select>
+  </div>
+  <div class="stats" id="dash-stats"></div>
+  <div class="dgrid">
+    <div class="panel"><div class="ptitle">📅 Total por <em>mês</em></div><div class="bars" id="dash-meses"></div>
+      <div class="legend"><span><i class="bg-g"></i>Entregues</span><span><i class="bg-a"></i>Não entregues</span></div></div>
+    <div class="panel"><div class="ptitle">🏢 Maiores <em>instituições</em> <span class="grow"></span><span class="badge b-gray" id="dash-forn-mes"></span></div><div class="bars" id="dash-forn"></div></div>
+  </div>
+  <div class="dgrid" style="margin-top:20px">
+    <div class="panel"><div class="ptitle">⏳ Entregas <em>pendentes</em> <span class="grow"></span><span class="badge b-gray" id="dash-pend-n"></span></div><div id="dash-pend"></div></div>
+    <div class="panel"><div class="ptitle">🗓️ Vencem nos próximos <em>7 dias</em></div><div id="dash-prox"></div></div>
+  </div>
+</div>
+
+<!-- ══════════ CONTAS ══════════ -->
+<div class="section" id="sec-contas">
+  <div class="ph">
+    <div><h1>Contas a Pagar</h1><p id="contas-sub">Controle de notas e boletos por mês</p></div>
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="gerarRecorrentes()" id="btn-rec" title="Cria as contas fixas mensais (ex.: 10/MÊS) no mês selecionado">🔁 Gerar recorrentes</button>
+      <button class="btn btn-ghost" onclick="exportarCSV()">⬇️ Exportar CSV</button>
+      <button class="btn btn-ghost" onclick="imprimirMes()">🖨️ Imprimir</button>
+      <button class="btn btn-primary" id="btn-nova" onclick="novaConta()">+ Nova Conta</button>
+    </div>
+  </div>
+  <div class="months" id="months"></div>
+  <div class="stats" id="contas-stats"></div>
+  <div class="sr">
+    <input type="text" id="cs" placeholder="Buscar por instituição, NF, doc, valor, entrega, observação..." oninput="renderContas()">
+    <select id="csit" onchange="renderContas()">
+      <option value="">Todas as situações</option><option value="Entregue">Entregue</option><option value="Não entregue">Não entregue</option><option value="Aguardando">Aguardando fatura</option>
+    </select>
+  </div>
+  <div class="tw"><table class="tcontas">
+    <thead><tr>
+      <th class="sortable" data-k="forn" onclick="ordenar('forn')">Instituição</th>
+      <th>NF / DOC</th><th>Parcela</th>
+      <th class="sortable num" data-k="valor" onclick="ordenar('valor')">Valor</th>
+      <th class="sortable" data-k="emi" onclick="ordenar('emi')">Emissão</th>
+      <th class="sortable" data-k="venc" onclick="ordenar('venc')">Vencimento</th>
+      <th>Data de entrega</th>
+      <th class="sortable" data-k="sit" onclick="ordenar('sit')">Situação</th>
+      <th>Obs.</th><th>Ações</th>
+    </tr></thead>
+    <tbody id="ctbody"></tbody>
+    <tfoot id="ctfoot"></tfoot>
+  </table></div>
+</div>
+
+<!-- ══════════ USUÁRIOS ══════════ -->
+<div class="section" id="sec-usuarios">
+  <div class="ph"><div><h1>Usuários</h1><p>Gerenciamento de acessos e permissões</p></div>
+    <button class="btn btn-primary" onclick="abrirUsuario()">+ Novo Usuário</button></div>
+  <div class="panel"><div class="rolebox">
+    <div><b>🔴 Administrador</b>Acesso total: usuários, logs, cadastros e exclusões.</div>
+    <div><b>🔵 Operador</b>Cadastra e edita contas, marca entregas, exporta e imprime. Não exclui.</div>
+    <div><b>⚪ Visualizador</b>Somente leitura: consulta contas, exporta e imprime.</div>
+  </div></div>
+  <div class="tw"><table>
+    <thead><tr><th>Usuário</th><th>Nome</th><th>Perfil</th><th>Último acesso</th><th>Status</th><th>Ações</th></tr></thead>
+    <tbody id="utbody"></tbody>
+  </table></div>
+</div>
+
+<!-- ══════════ LOGS ══════════ -->
+<div class="section" id="sec-logs">
+  <div class="ph"><div><h1>Logs de Auditoria</h1><p>Registro completo de todas as ações no sistema</p></div>
+    <button class="btn btn-ghost" onclick="exportarLogs()">⬇️ Exportar CSV</button></div>
+  <div class="sr">
+    <input type="text" id="ls" placeholder="Buscar por usuário, ação, detalhe..." oninput="renderLogs()">
+    <select id="lf" onchange="renderLogs()"><option value="">Todas as ações</option><option value="login">login</option><option value="login_falha">login_falha</option><option value="logout">logout</option><option value="criar">criar</option><option value="editar">editar</option><option value="excluir">excluir</option><option value="importar">importar</option></select>
+  </div>
+  <div class="tw"><table>
+    <thead><tr><th>Data/Hora</th><th>Usuário</th><th>Perfil</th><th>Ação</th><th>Detalhe</th><th>IP</th></tr></thead>
+    <tbody id="ltbody"></tbody>
+  </table></div>
+</div>
+</main>
+</div>
+
+<!-- ══════════ MODAL: CONTA ══════════ -->
+<div class="overlay" id="mconta">
+  <div class="modal">
+    <div class="mhead"><h2 id="mconta-tit">Nova Conta</h2><button class="mclose" onclick="closeM('mconta')" type="button">✕</button></div>
+    <form class="mbody" onsubmit="salvarConta(event)" autocomplete="off">
+      <div class="fg-grid">
+        <div class="fg s2"><label for="f-forn">Instituição / Fornecedor *</label><input type="text" id="f-forn" list="dl-forn" placeholder="Ex: TELMAX SECURITY E TELEFONIA" required maxlength="120"><datalist id="dl-forn"></datalist></div>
+        <div class="fg"><label for="f-mes">Mês (aba) *</label><input type="month" id="f-mes" required onchange="montaParcDias()"></div>
+        <div class="fg"><label for="f-valor">Valor (R$)</label><input type="text" id="f-valor" inputmode="decimal" placeholder="0,00"></div>
+        <div class="fg"><label for="f-nf">Nº NF</label><input type="text" id="f-nf" maxlength="40"></div>
+        <div class="fg"><label for="f-doc">Nº DOC</label><input type="text" id="f-doc" maxlength="40" placeholder="igual à NF se vazio"></div>
+        <div class="fg"><label for="f-parc">Parcela</label><input type="text" id="f-parc" maxlength="12" placeholder="Ex: 1/3" oninput="atualizaParc()"></div>
+        <div class="fg"><label for="f-emi">Emissão</label><input type="date" id="f-emi"></div>
+        <div class="fg s2">
+          <label>Vencimento</label>
+          <div class="seg">
+            <label><input type="radio" name="f-vt" value="data" checked onchange="alternaVenc()"> Data específica</label>
+            <label><input type="radio" name="f-vt" value="dia" onchange="alternaVenc()"> Todo mês no dia</label>
+          </div>
+          <input type="date" id="f-venc" oninput="montaParcDias()"><input type="number" id="f-vdia" min="1" max="31" placeholder="Dia do mês (1 a 31)" class="hide" oninput="montaParcDias()">
+        </div>
+        <div class="fg"><label for="f-sit">Situação</label><select id="f-sit"><option>Não entregue</option><option>Entregue</option></select></div>
+        <div class="fg s3"><label for="f-ent">Data de entrega / protocolo</label><input type="text" id="f-ent" maxlength="160" placeholder="Ex: MAIARA 05/11/2026 TI 13:07"></div>
+        <div class="fg s4"><label for="f-obs">Observações</label><textarea id="f-obs" maxlength="300" placeholder="Ex: COBRAR/VERIFICAR CONTA"></textarea></div>
+        <div class="fg s4 hide" id="box-parc"><label class="chk"><input type="checkbox" id="f-gerar" onchange="montaParcDias()"><span id="f-gerar-txt">Criar automaticamente as parcelas seguintes</span></label>
+          <div id="parc-dias" class="parc-box hide"></div></div>
+      </div>
+      <div class="mfoot">
+        <button class="btn btn-primary" type="submit" id="f-salvar">Salvar Conta</button>
+        <button class="btn btn-ghost" type="button" onclick="closeM('mconta')">Cancelar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ══════════ MODAL: ENTREGA ══════════ -->
+<div class="overlay" id="mentrega">
+  <div class="modal sm">
+    <div class="mhead"><h2>Marcar como entregue</h2><button class="mclose" onclick="closeM('mentrega')" type="button">✕</button></div>
+    <form class="mbody" onsubmit="confirmarEntrega(event)" autocomplete="off">
+      <p id="ent-desc" style="margin-bottom:14px;color:var(--text2)"></p>
+      <div class="fg"><label for="ent-txt">Data de entrega / protocolo</label><input type="text" id="ent-txt" maxlength="160" required>
+        <div class="hint">Já preenchido com seu nome, data e hora. Ajuste se precisar.</div></div>
+      <div class="mfoot"><button class="btn btn-primary" type="submit">✓ Confirmar entrega</button><button class="btn btn-ghost" type="button" onclick="closeM('mentrega')">Cancelar</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- ══════════ MODAL: MESES OCULTOS ══════════ -->
+<div class="overlay" id="m-ocultos">
+  <div class="modal sm">
+    <div class="mhead"><h2>Meses ocultos</h2><button class="mclose" onclick="closeM('m-ocultos')" type="button">✕</button></div>
+    <div class="mbody">
+      <p style="margin-bottom:6px;color:var(--text2)">Estes meses estão ocultos, mas as contas continuam salvas. Clique em “Mostrar” para voltar com o mês à lista.</p>
+      <div id="ocultos-lista"></div>
+      <div class="mfoot"><button class="btn btn-ghost" type="button" onclick="closeM('m-ocultos');pickerMes()">＋ Adicionar outro mês</button><button class="btn btn-ghost" type="button" onclick="closeM('m-ocultos')">Fechar</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ MODAL: USUÁRIO ══════════ -->
+<div class="overlay" id="musr">
+  <div class="modal sm">
+    <div class="mhead"><h2 id="musr-tit">Novo Usuário</h2><button class="mclose" onclick="closeM('musr')" type="button">✕</button></div>
+    <form class="mbody" onsubmit="salvarUsuario(event)" autocomplete="off">
+      <div class="fg-grid" style="grid-template-columns:1fr">
+        <div class="fg"><label for="u-login">Login *</label><input type="text" id="u-login" maxlength="40" autocapitalize="none" required></div>
+        <div class="fg"><label for="u-nome">Nome *</label><input type="text" id="u-nome" maxlength="80" required></div>
+        <div class="fg"><label for="u-perfil">Perfil</label><select id="u-perfil"><option value="operador">Operador</option><option value="visualizador">Visualizador</option><option value="admin">Administrador</option></select></div>
+        <div class="fg" id="u-ativo-box"><label for="u-ativo">Status</label><select id="u-ativo"><option value="1">Ativo</option><option value="0">Inativo</option></select></div>
+        <div class="fg"><label for="u-senha" id="u-senha-lbl">Senha *</label><input type="password" id="u-senha" autocomplete="new-password" placeholder="Mínimo 6 caracteres"></div>
+      </div>
+      <div class="mfoot"><button class="btn btn-primary" type="submit">Salvar</button><button class="btn btn-ghost" type="button" onclick="closeM('musr')">Cancelar</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- ══════════ MODAL: MINHA SENHA ══════════ -->
+<div class="overlay" id="msenha">
+  <div class="modal sm">
+    <div class="mhead"><h2>Alterar minha senha</h2><button class="mclose" onclick="closeM('msenha')" type="button">✕</button></div>
+    <form class="mbody" onsubmit="salvarSenha(event)" autocomplete="off">
+      <div class="fg-grid" style="grid-template-columns:1fr">
+        <div class="fg"><label for="s-atual">Senha atual</label><input type="password" id="s-atual" autocomplete="current-password" required></div>
+        <div class="fg"><label for="s-nova">Nova senha</label><input type="password" id="s-nova" autocomplete="new-password" minlength="6" required placeholder="Mínimo 6 caracteres"></div>
+      </div>
+      <div class="mfoot"><button class="btn btn-primary" type="submit">Salvar senha</button><button class="btn btn-ghost" type="button" onclick="closeM('msenha')">Cancelar</button></div>
+    </form>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div id="parea"></div>
+
+<script>
+/* ═══════════════ Utilidades ═══════════════ */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=t=>String(t==null?'':t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const brl=n=>(n==null||isNaN(n))?'—':Number(n).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const pad=n=>String(n).padStart(2,'0');
+const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const mesLabel=m=>m?`${MESES[+m.slice(5,7)-1].toUpperCase()}/${m.slice(0,4)}`:'';
+const mesCurto=m=>m?`${MESES[+m.slice(5,7)-1].slice(0,3).toUpperCase()}/${m.slice(0,4)}`:'';
+const fmtData=d=>d?`${d.slice(8,10)}/${d.slice(5,7)}/${d.slice(0,4)}`:'';
+const diasNoMes=(y,m)=>new Date(y,m,0).getDate();
+function hojeISO(){const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;}
+function addMeses(mes,n){let y=+mes.slice(0,4),m=+mes.slice(5,7)-1+n;y+=Math.floor(m/12);m=((m%12)+12)%12;return `${y}-${pad(m+1)}`;}
+function addMesesData(iso,n){if(!iso)return null;const y=+iso.slice(0,4),m=+iso.slice(5,7),d=+iso.slice(8,10);const nm=addMeses(`${y}-${pad(m)}`,n);return `${nm}-${pad(Math.min(d,diasNoMes(+nm.slice(0,4),+nm.slice(5,7))))}`;}
+function diasEntre(aISO,bISO){return Math.round((Date.parse(bISO+'T00:00:00')-Date.parse(aISO+'T00:00:00'))/86400000);}
+function parseValor(s){s=String(s||'').replace(/R\$|\s/g,'');if(!s)return null;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');const n=Number(s);return Number.isFinite(n)?n:NaN;}
+function toast(msg,cor='green'){const t=$('toast');t.textContent=msg;t.className=cor;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',3200);}
+function openM(id){$(id).classList.add('open');}
+function closeM(id){$(id).classList.remove('open');}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.overlay.open').forEach(o=>o.classList.remove('open'));});
+const IC={
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M14.5 7.5l3 3"/></svg>',
+  trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M9 7V4h6v3"/></svg>'
+};
+
+/* ═══════════════ Tema ═══════════════ */
+function aplicarTema(t){
+  const dark=t==='dark';
+  if(dark)document.documentElement.setAttribute('data-theme','dark');else document.documentElement.removeAttribute('data-theme');
+  const b=$('theme-toggle');
+  if(b){b.title=dark?'Modo noturno ativado (clique para o modo claro)':'Modo claro ativado (clique para o modo noturno)';b.setAttribute('aria-pressed',dark?'true':'false');}
+}
+function toggleTheme(){const n=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';aplicarTema(n);try{localStorage.setItem('gc_theme',n);}catch(e){}}
+aplicarTema(document.documentElement.getAttribute('data-theme')==='dark'?'dark':'light');
+
+/* ═══════════════ API / sessão ═══════════════ */
+let TOKEN=null,CU=null,CONTAS=[],CONTAS_ALL=[],HIDDEN=[],REV='0',USERS=[],LOGS=[],EXTRA_MESES=[];
+try{TOKEN=localStorage.getItem('gc_token');}catch(e){}
+async function api(path,opts={}){
+  const h={'Content-Type':'application/json'};
+  if(TOKEN)h.Authorization='Bearer '+TOKEN;
+  let r;
+  try{r=await fetch(path,{...opts,headers:h,body:opts.body!==undefined?JSON.stringify(opts.body):undefined});}
+  catch(e){throw new Error('Sem conexão com o servidor. Verifique se o sistema está rodando.');}
+  let d={};try{d=await r.json();}catch(e){}
+  if(r.status===401&&TOKEN&&path!=='/api/login'){sairLocal('Sessão expirada. Entre novamente.');throw new Error('Sessão expirada.');}
+  if(!r.ok){const e=new Error(d.erro||('Erro '+r.status));e.status=r.status;e.dados=d;throw e;}
+  return d;
+}
+const can={editar:()=>CU&&(CU.perfil==='admin'||CU.perfil==='operador'),excluir:()=>CU&&CU.perfil==='admin',admin:()=>CU&&CU.perfil==='admin'};
+
+async function doLogin(ev){
+  ev.preventDefault();
+  const btn=$('l-btn'),err=$('l-err');err.style.display='none';btn.disabled=true;btn.textContent='Entrando...';
+  try{
+    const d=await api('/api/login',{method:'POST',body:{login:$('l-user').value,senha:$('l-pass').value}});
+    TOKEN=d.token;try{localStorage.setItem('gc_token',TOKEN);}catch(e){}
+    CU=d.user;$('l-pass').value='';await entrarNoApp();
+  }catch(e){err.textContent=e.message;err.style.display='block';}
+  btn.disabled=false;btn.textContent='Entrar';
+}
+async function doLogout(){try{await api('/api/logout',{method:'POST'});}catch(e){}sairLocal();}
+function sairLocal(msg){
+  TOKEN=null;CU=null;try{localStorage.removeItem('gc_token');}catch(e){}
+  clearInterval(sairLocal._p);
+  $('app').classList.add('hide');$('login-screen').style.display='flex';
+  document.querySelectorAll('.overlay.open').forEach(o=>o.classList.remove('open'));
+  if(msg){const e=$('l-err');e.textContent=msg;e.style.display='block';}
+}
+async function entrarNoApp(){
+  $('login-screen').style.display='none';$('app').classList.remove('hide');
+  $('hdr-avatar').textContent=(CU.nome||'?')[0].toUpperCase();$('hdr-nome').textContent=CU.nome;
+  $('hdr-perfil').textContent={admin:'Administrador',operador:'Operador',visualizador:'Visualizador'}[CU.perfil];
+  $('nav-usuarios').classList.toggle('hide',!can.admin());$('nav-logs').classList.toggle('hide',!can.admin());
+  $('btn-nova').classList.toggle('hide',!can.editar());$('btn-rec').classList.toggle('hide',!can.editar());
+  await carregarContas(true);
+  goNav('dashboard');
+  clearInterval(sairLocal._p);
+  sairLocal._p=setInterval(verificarRev,20000);
+}
+async function verificarRev(){
+  if(!TOKEN||document.hidden)return;
+  try{const d=await api('/api/rev');if(d.rev!==REV&&!document.querySelector('.overlay.open')){await carregarContas(false);}}catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)verificarRev();});
+
+async function carregarContas(primeira){
+  const d=await api('/api/contas');
+  CONTAS_ALL=d.contas;HIDDEN=Array.isArray(d.ocultos)?d.ocultos:[];REV=d.rev;
+  CONTAS=CONTAS_ALL.filter(c=>!HIDDEN.includes(c.mes)); // meses ocultos ficam fora das telas, mas continuam no banco
+  if(primeira||!MES_SEL||(MES_SEL!=='ALL'&&HIDDEN.includes(MES_SEL)&&!EXTRA_MESES.includes(MES_SEL)))escolherMesInicial();
+  renderTudo();
+}
+
+/* ═══════════════ Estado da tela ═══════════════ */
+let MES_SEL=null; // 'YYYY-MM' ou 'ALL'
+let SORT={k:'venc',dir:1};
+let ABA='dashboard';
+function listaMeses(){const s=new Set(CONTAS.map(c=>c.mes));EXTRA_MESES.forEach(m=>s.add(m));return [...s].sort();}
+function escolherMesInicial(){
+  const ms=listaMeses();const hoje=hojeISO().slice(0,7);
+  MES_SEL=ms.includes(hoje)?hoje:(ms.filter(m=>m<=hoje).pop()||ms[ms.length-1]||hoje);
+}
+function selecionarMes(m,irParaContas){MES_SEL=m;renderTudo();if(irParaContas)goNav('contas');}
+function goNav(id){
+  ABA=id;
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.sec===id));
+  $('sec-'+id).classList.add('active');
+  if(id==='usuarios')carregarUsuarios();
+  if(id==='logs')carregarLogs();
+  window.scrollTo({top:0});
+}
+
+/* ═══════════════ Regras de exibição ═══════════════ */
+function vencEfetivo(c){
+  if(c.vencimento)return c.vencimento;
+  if(c.venc_dia){const y=+c.mes.slice(0,4),m=+c.mes.slice(5,7);return `${c.mes}-${pad(Math.min(c.venc_dia,diasNoMes(y,m)))}`;}
+  return '';
+}
+const aguardando=c=>c.situacao!=='Entregue'&&c.valor==null&&!c.nf&&!c.doc;
+function situacaoView(c){
+  if(c.situacao==='Entregue')return {txt:'Entregue',cls:'b-green'};
+  if(aguardando(c))return {txt:'Aguardando fatura',cls:'b-gray'};
+  return {txt:'Não entregue',cls:'b-amber'};
+}
+function prazoChip(c){
+  if(c.situacao==='Entregue'||aguardando(c))return '';
+  const v=vencEfetivo(c);if(!v)return '';
+  const d=diasEntre(hojeISO(),v);
+  if(d<0)return `<span class="badge b-red" style="margin-top:4px">Atrasada ${-d}d</span>`;
+  if(d===0)return `<span class="badge b-red" style="margin-top:4px">Vence hoje</span>`;
+  if(d<=5)return `<span class="badge b-amber" style="margin-top:4px">Vence em ${d}d</span>`;
+  return '';
+}
+function baseForn(n){return String(n||'').toUpperCase().replace(/\(.*?\)/g,'').replace(/\bLTDA\b/g,'').replace(/\s+/g,' ').trim();}
+function filtrarContas(){
+  const q=norm($('cs').value.trim());const sit=$('csit').value;
+  let l=CONTAS.filter(c=>MES_SEL==='ALL'||c.mes===MES_SEL);
+  if(sit==='Aguardando')l=l.filter(aguardando);
+  else if(sit==='Entregue')l=l.filter(c=>c.situacao==='Entregue');
+  else if(sit==='Não entregue')l=l.filter(c=>c.situacao!=='Entregue'&&!aguardando(c));
+  if(q)l=l.filter(c=>norm([c.fornecedor,c.nf,c.doc,c.parcela,c.entrega,c.obs,c.valor!=null?c.valor.toFixed(2).replace('.',','):'',c.valor,fmtData(c.vencimento),fmtData(c.emissao),mesLabel(c.mes)].join(' ')).includes(q));
+  const key={forn:c=>norm(c.fornecedor),valor:c=>c.valor==null?-1:c.valor,emi:c=>c.emissao||'',venc:c=>vencEfetivo(c)||'9999',sit:c=>situacaoView(c).txt};
+  const f=key[SORT.k]||key.venc;
+  return l.sort((a,b)=>{const x=f(a),y=f(b);const r=(typeof x==='number'&&typeof y==='number')?x-y:String(x).localeCompare(String(y),'pt-BR');return (r||norm(a.fornecedor).localeCompare(norm(b.fornecedor)))*SORT.dir;});
+}
+function ordenar(k){SORT=SORT.k===k?{k,dir:-SORT.dir}:{k,dir:1};renderContas();}
+function somaValor(l){return l.reduce((s,c)=>s+(c.valor||0),0);}
+
+/* ═══════════════ Render geral ═══════════════ */
+function renderTudo(){renderHeader();renderMeses();renderDashboard();renderContas();}
+function contasDoMes(m){return CONTAS.filter(c=>c.mes===m);}
+function renderHeader(){
+  const l=MES_SEL==='ALL'?CONTAS:contasDoMes(MES_SEL);
+  $('h-total').textContent=brl(somaValor(l));$('h-n').textContent=l.length;
+  $('h-pend').textContent=l.filter(c=>c.situacao!=='Entregue'&&!aguardando(c)).length;
+}
+function renderMeses(){
+  const ms=listaMeses();
+  const cont=CONTAS.reduce((a,c)=>{a[c.mes]=(a[c.mes]||0)+1;return a;},{});
+  const pend=CONTAS.reduce((a,c)=>{if(c.situacao!=='Entregue'&&!aguardando(c))a[c.mes]=(a[c.mes]||0)+1;return a;},{});
+  $('months').innerHTML=`<button class="mchip ${MES_SEL==='ALL'?'active':''}" onclick="selecionarMes('ALL',false)">Todos <small>${CONTAS.length}</small></button>`+
+    ms.map(m=>`<button class="mchip ${MES_SEL===m?'active':''} ${pend[m]?'warn':''}" onclick="selecionarMes('${m}',false)" title="${pend[m]?pend[m]+' não entregue(s)':'Sem pendências'}">${mesCurto(m)} <small>${cont[m]||0}</small></button>`).join('')+
+    (can.editar()?`<button class="mchip add" onclick="novoMes()" title="Adicionar um mês ou mostrar um mês oculto">＋ Mês</button><input type="month" id="novo-mes" class="hide" onchange="addMesExtra(this.value)">`:'')+
+    (can.editar()&&MES_SEL&&MES_SEL!=='ALL'?`<button class="mchip add rem" onclick="removerMes()" title="Ocultar ${mesLabel(MES_SEL)} (as contas não são excluídas)">－ Mês</button>`:'');
+  const sel=$('dash-mes');
+  sel.innerHTML=`<option value="ALL" ${MES_SEL==='ALL'?'selected':''}>Todos os meses</option>`+ms.map(m=>`<option value="${m}" ${MES_SEL===m?'selected':''}>${mesLabel(m)}</option>`).join('');
+}
+function pickerMes(){const i=$('novo-mes');if(!i)return;i.classList.remove('hide');i.style.cssText='position:absolute;opacity:0;pointer-events:none';try{i.showPicker();}catch(e){i.style.cssText='';i.focus();}}
+function novoMes(){
+  if(HIDDEN.length){renderOcultos();openM('m-ocultos');return;} // há meses ocultos: oferece mostrá-los
+  pickerMes();
+}
+function renderOcultos(){
+  const box=$('ocultos-lista');
+  if(!HIDDEN.length){box.innerHTML='<div class="hint">Nenhum mês oculto.</div>';return;}
+  box.innerHTML=[...HIDDEN].sort().map(m=>{
+    const l=CONTAS_ALL.filter(c=>c.mes===m);
+    const pend=l.filter(c=>c.situacao!=='Entregue'&&!aguardando(c)).length;
+    return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)"><div><b>${mesLabel(m)}</b><div class="hint">${l.length} conta(s) · ${brl(somaValor(l))}${pend?' · '+pend+' não entregue(s)':''}</div></div><button class="btn btn-primary btn-sm" type="button" onclick="mostrarMes('${m}')">👁 Mostrar</button></div>`;
+  }).join('');
+}
+async function mostrarMes(m){
+  try{
+    await api('/api/meses/'+m+'/mostrar',{method:'POST'});
+    MES_SEL=m;await carregarContas(false);
+    renderOcultos();if(!HIDDEN.length)closeM('m-ocultos');
+    toast(`${mesLabel(m)} voltou para a lista.`);
+  }catch(e){toast(e.message,'red');}
+}
+async function removerMes(){ // "－ Mês": só OCULTA o mês; nenhuma conta é excluída
+  const m=MES_SEL;if(!m||m==='ALL')return;
+  const l=contasDoMes(m);
+  const ms=listaMeses();const ant=ms.filter(x=>x<m).pop()||ms.filter(x=>x>m)[0]||'ALL';
+  if(!l.length){ // mês vazio (só existe na tela): basta tirar da lista
+    EXTRA_MESES=EXTRA_MESES.filter(x=>x!==m);MES_SEL=ant;
+    renderTudo();toast(`${mesLabel(m)} removido da lista.`,'orange');return;
+  }
+  const pend=l.filter(c=>c.situacao!=='Entregue'&&!aguardando(c)).length;
+  if(!confirm(`Ocultar ${mesLabel(m)}?\n\nAs ${l.length} conta(s) NÃO serão excluídas. O mês some da lista e dos totais, e pode voltar a qualquer momento em ＋ Mês.`+(pend?`\n\nAtenção: há ${pend} conta(s) não entregue(s) neste mês; enquanto ele estiver oculto elas não aparecem nos avisos do painel.`:'')))return;
+  try{
+    await api('/api/meses/'+m+'/ocultar',{method:'POST'});
+    EXTRA_MESES=EXTRA_MESES.filter(x=>x!==m);MES_SEL=ant;
+    await carregarContas(false);
+    toast(`${mesLabel(m)} ocultado. Para mostrar de novo, clique em ＋ Mês.`,'orange');
+  }catch(e){toast(e.message,'red');}
+}
+function addMesExtra(v){if(!/^\d{4}-\d{2}$/.test(v))return;if(HIDDEN.includes(v)){mostrarMes(v);return;}if(!EXTRA_MESES.includes(v))EXTRA_MESES.push(v);MES_SEL=v;renderTudo();}
+
+/* ═══════════════ Contas ═══════════════ */
+function renderContas(){
+  const l=filtrarContas();
+  const all=MES_SEL==='ALL';
+  $('contas-sub').textContent=all?'Todas as contas de todos os meses':`Contas a pagar — ${mesLabel(MES_SEL)}`;
+  const base=all?CONTAS:contasDoMes(MES_SEL);
+  const ent=base.filter(c=>c.situacao==='Entregue'),pen=base.filter(c=>c.situacao!=='Entregue'&&!aguardando(c)),esp=base.filter(aguardando);
+  $('contas-stats').innerHTML=
+   `<div class="sc"><div class="lbl">Total ${all?'geral':'do mês'}</div><div class="val">${brl(somaValor(base))}</div><div class="sub">${base.length} conta(s)</div></div>`+
+   `<div class="sc green"><div class="lbl">Entregues</div><div class="val">${ent.length}</div><div class="sub">${brl(somaValor(ent))}</div></div>`+
+   `<div class="sc amber"><div class="lbl">Não entregues</div><div class="val">${pen.length}</div><div class="sub">${brl(somaValor(pen))}</div></div>`+
+   `<div class="sc" style="--bc:#94a3b8"><div class="lbl">Aguardando fatura</div><div class="val">${esp.length}</div><div class="sub">contas fixas sem nota ainda</div></div>`;
+  document.querySelectorAll('.tcontas th.sortable').forEach(th=>{th.querySelector('.arr')?.remove();if(th.dataset.k===SORT.k)th.insertAdjacentHTML('beforeend',`<span class="arr">${SORT.dir>0?'▲':'▼'}</span>`);});
+  $('ctbody').innerHTML=l.length?l.map(c=>{
+    const sv=situacaoView(c),v=vencEfetivo(c);
+    const fora=v&&v.slice(0,7)!==c.mes;
+    const venc=c.vencimento?fmtData(c.vencimento):(c.venc_dia?`<span class="badge b-blue">Todo dia ${c.venc_dia}</span>`:'—');
+    const foraHtml=fora&&c.vencimento?`<span class="warn-ico" title="Vencimento fora do mês de competência (${mesLabel(c.mes)})">⚠</span>`:'';
+    const cls=sv.txt==='Entregue'?'':(sv.txt==='Aguardando fatura'?'wait':'pend');
+    const docDif=c.doc&&c.doc!==c.nf?`<span class="sub">DOC: ${esc(c.doc)}</span>`:'';
+    return `<tr class="${cls}">
+      <td class="forn" data-label="Instituição">${esc(c.fornecedor)}${all?`<span class="tag">${mesCurto(c.mes)}</span>`:''}</td>
+      <td data-label="NF / DOC"><span class="mono">${esc(c.nf||c.doc||'—')}</span>${docDif}</td>
+      <td data-label="Parcela">${esc(c.parcela||'—')}</td>
+      <td class="num" data-label="Valor"><b>${brl(c.valor)}</b></td>
+      <td data-label="Emissão">${c.emissao?fmtData(c.emissao):'—'}</td>
+      <td data-label="Vencimento"><span>${venc}${foraHtml}${prazoChip(c)?'<br>'+prazoChip(c):''}</span></td>
+      <td class="entr" data-label="Entrega">${esc(c.entrega||'—')}</td>
+      <td data-label="Situação"><span class="badge ${sv.cls}">${sv.txt}</span></td>
+      <td class="obs" data-label="Obs.">${esc(c.obs||'—')}</td>
+      <td class="acts-td" data-label=""><div class="acts">
+        ${can.editar()&&c.situacao!=='Entregue'?`<button class="btn-ic ok" onclick="abrirEntrega(${c.id})" title="Marcar como entregue" aria-label="Marcar como entregue">${IC.check}</button>`:''}
+        ${can.editar()?`<button class="btn-ic" onclick="editarConta(${c.id})" title="Editar" aria-label="Editar">${IC.edit}</button>`:''}
+        ${can.excluir()?`<button class="btn-ic del" onclick="excluirConta(${c.id})" title="Excluir" aria-label="Excluir">${IC.trash}</button>`:''}
+      </div></td></tr>`;}).join(''):`<tr><td colspan="10"><div class="empty"><div class="ei">🧾</div>Nenhuma conta encontrada${MES_SEL!=='ALL'&&!CONTAS.some(c=>c.mes===MES_SEL)&&can.editar()?'<br><span class="sub">Use “Nova Conta” ou “Gerar recorrentes” para começar este mês.</span>':''}</div></td></tr>`;
+  $('ctfoot').innerHTML=l.length?`<tr><td colspan="3">Total (${l.length} conta${l.length>1?'s':''})</td><td class="num">${brl(somaValor(l))}</td><td colspan="6"></td></tr>`:'';
+}
+
+/* ═══════════════ Cadastro / edição ═══════════════ */
+let EDIT_ID=null;
+function preencherDatalist(){
+  const nomes=[...new Set(CONTAS_ALL.map(c=>c.fornecedor))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  $('dl-forn').innerHTML=nomes.map(n=>`<option value="${esc(n)}">`).join('');
+}
+function alternaVenc(){const dia=document.querySelector('input[name=f-vt]:checked').value==='dia';$('f-venc').classList.toggle('hide',dia);$('f-vdia').classList.toggle('hide',!dia);montaParcDias();}
+function atualizaParc(){
+  const m=$('f-parc').value.match(/^\s*(\d+)\s*\/\s*(\d+)\s*$/);
+  const ok=!EDIT_ID&&m&&+m[2]>+m[1]&&+m[2]<=60;
+  $('box-parc').classList.toggle('hide',!ok);
+  if(ok)$('f-gerar-txt').textContent=`Criar automaticamente as parcelas ${+m[1]+1} a ${m[2]} nos meses seguintes (vencimento +1 mês; você pode ajustar o dia de cada uma)`;
+  else $('f-gerar').checked=false;
+  if($('f-parc').value!==PARC_LAST){PARC_LAST=$('f-parc').value;PARC_OV={};}
+  montaParcDias();
+}
+/* vencimento de cada parcela seguinte: padrão = +1 mês, mas editável */
+let PARC_OV={},PARC_LAST='';
+function parcInfo(){const m=$('f-parc').value.match(/^\s*(\d+)\s*\/\s*(\d+)\s*$/);return (m&&+m[2]>+m[1]&&+m[2]<=60)?{n0:+m[1],N:+m[2]}:null;}
+function parcOv(el){PARC_OV[el.dataset.k]=el.value;}
+function montaParcDias(){
+  const box=$('parc-dias'),pi=parcInfo();
+  if(!pi||!$('f-gerar').checked||EDIT_ID){box.classList.add('hide');box.innerHTML='';return;}
+  const dia=document.querySelector('input[name=f-vt]:checked').value==='dia';
+  const mes=$('f-mes').value;
+  let h=`<label style="margin-bottom:2px">${dia?'Dia do vencimento':'Vencimento'} de cada parcela <span style="font-weight:500;text-transform:none;letter-spacing:0;color:var(--text3)">— altere se alguma cair em outro dia</span></label>`;
+  for(let k=pi.n0+1;k<=pi.N;k++){
+    const d=k-pi.n0;
+    const padrao=dia?($('f-vdia').value||''):(addMesesData($('f-venc').value||null,d)||'');
+    const val=PARC_OV[k]!==undefined?PARC_OV[k]:padrao;
+    h+=`<div class="prow"><span class="pl"><b>${k}/${pi.N}</b>${mes?' · '+mesCurto(addMeses(mes,d)):''}</span>`+
+      (dia?`<input type="number" min="1" max="31" placeholder="Dia" data-k="${k}" value="${esc(val)}" oninput="parcOv(this)">`:`<input type="date" data-k="${k}" value="${esc(val)}" oninput="parcOv(this)">`)+`</div>`;
+  }
+  box.innerHTML=h;box.classList.remove('hide');
+}
+function novaConta(){
+  if(!can.editar())return;
+  EDIT_ID=null;preencherDatalist();
+  $('mconta-tit').textContent='Nova Conta';$('f-salvar').textContent='Salvar Conta';
+  ['f-forn','f-valor','f-nf','f-doc','f-parc','f-emi','f-venc','f-vdia','f-ent','f-obs'].forEach(i=>$(i).value='');
+  $('f-mes').value=(MES_SEL&&MES_SEL!=='ALL')?MES_SEL:hojeISO().slice(0,7);
+  $('f-sit').value='Não entregue';$('f-gerar').checked=false;PARC_OV={};PARC_LAST='';
+  document.querySelector('input[name=f-vt][value=data]').checked=true;alternaVenc();atualizaParc();
+  openM('mconta');setTimeout(()=>$('f-forn').focus(),50);
+}
+function editarConta(id){
+  if(!can.editar())return;
+  const c=CONTAS.find(x=>x.id===id);if(!c)return;
+  EDIT_ID=id;preencherDatalist();
+  $('mconta-tit').textContent='Editar Conta';$('f-salvar').textContent='Salvar alterações';
+  $('f-forn').value=c.fornecedor;$('f-mes').value=c.mes;
+  $('f-valor').value=c.valor!=null?c.valor.toLocaleString('pt-BR',{minimumFractionDigits:2,useGrouping:false}):'';
+  $('f-nf').value=c.nf;$('f-doc').value=c.doc;$('f-parc').value=c.parcela;
+  $('f-emi').value=c.emissao||'';$('f-venc').value=c.vencimento||'';$('f-vdia').value=c.venc_dia||'';
+  $('f-sit').value=c.situacao;$('f-ent').value=c.entrega;$('f-obs').value=c.obs;
+  document.querySelector(`input[name=f-vt][value=${c.venc_dia?'dia':'data'}]`).checked=true;alternaVenc();atualizaParc();
+  openM('mconta');
+}
+function lerFormConta(){
+  const valor=parseValor($('f-valor').value);
+  if(Number.isNaN(valor)){toast('Valor inválido. Use o formato 1234,56','red');return null;}
+  const dia=document.querySelector('input[name=f-vt]:checked').value==='dia';
+  const nf=$('f-nf').value.trim();
+  return {mes:$('f-mes').value,fornecedor:$('f-forn').value.trim(),nf,doc:$('f-doc').value.trim()||nf,parcela:$('f-parc').value.trim(),valor,
+    emissao:$('f-emi').value||null,vencimento:dia?null:($('f-venc').value||null),venc_dia:dia?($('f-vdia').value||null):null,
+    entrega:$('f-ent').value.trim(),situacao:$('f-sit').value,obs:$('f-obs').value.trim()};
+}
+async function enviarConta(metodo,url,body){
+  try{return await api(url,{method:metodo,body});}
+  catch(e){
+    if(e.status===409&&e.dados?.duplicada&&confirm(e.message+'\n\nDeseja cadastrar mesmo assim?'))return await api(url,{method:metodo,body:{...body,forcar:true}});
+    throw e;
+  }
+}
+async function salvarConta(ev){
+  ev.preventDefault();
+  const b=lerFormConta();if(!b)return;
+  if(!b.fornecedor||!b.mes){toast('Preencha instituição e mês.','red');return;}
+  if(b.venc_dia&&!(b.venc_dia>=1&&b.venc_dia<=31)){toast('Dia de vencimento inválido.','red');return;}
+  const btn=$('f-salvar');btn.disabled=true;
+  try{
+    if(EDIT_ID){
+      await enviarConta('PUT','/api/contas/'+EDIT_ID,b);toast('Conta atualizada!');
+    }else{
+      let extra='';const items=[];
+      const m=b.parcela.match(/^(\d+)\s*\/\s*(\d+)$/);
+      if($('f-gerar').checked&&m&&+m[2]>+m[1]){
+        const n0=+m[1],N=+m[2];
+        const ov={};document.querySelectorAll('#parc-dias [data-k]').forEach(i=>{ov[i.dataset.k]=i.value;});
+        for(let k=n0+1;k<=N;k++){
+          const d=k-n0,v=ov[k];
+          const it={...b,mes:addMeses(b.mes,d),parcela:`${k}/${N}`,emissao:b.emissao,situacao:'Não entregue',entrega:''};
+          if(b.venc_dia){ // "todo mês no dia X": usa o dia digitado para esta parcela
+            if(v!==undefined&&v!==''){if(!(+v>=1&&+v<=31)){toast(`Dia inválido na parcela ${k}/${N}.`,'red');btn.disabled=false;return;}it.venc_dia=v;}
+          }else{ // data específica: usa a data digitada (padrão: mesmo dia, +1 mês cada)
+            it.vencimento=(v!==undefined)?(v||null):addMesesData(b.vencimento,d);
+          }
+          items.push(it);
+        }
+      }
+      await enviarConta('POST','/api/contas',b);
+      if(items.length){await api('/api/contas/bulk',{method:'POST',body:{items}});extra=` + ${items.length} parcela(s) seguinte(s).`;}
+      toast('Conta cadastrada!'+extra);
+      if(MES_SEL!=='ALL'&&b.mes!==MES_SEL)MES_SEL=b.mes;
+    }
+    closeM('mconta');await carregarContas(false);
+  }catch(e){toast(e.message,'red');}
+  btn.disabled=false;
+}
+async function excluirConta(id){
+  if(!can.excluir())return;
+  const c=CONTAS.find(x=>x.id===id);if(!c)return;
+  if(!confirm(`Excluir a conta de ${c.fornecedor}${c.nf?' (NF '+c.nf+')':''}${c.valor!=null?' — '+brl(c.valor):''}?\n\nEsta ação não pode ser desfeita.`))return;
+  try{await api('/api/contas/'+id,{method:'DELETE'});toast('Conta removida.','red');await carregarContas(false);}catch(e){toast(e.message,'red');}
+}
+/* entrega rápida */
+let ENT_ID=null;
+function abrirEntrega(id){
+  const c=CONTAS.find(x=>x.id===id);if(!c)return;ENT_ID=id;
+  const d=new Date();
+  $('ent-desc').innerHTML=`<b>${esc(c.fornecedor)}</b>${c.nf?' · NF '+esc(c.nf):''}${c.parcela?' · '+esc(c.parcela):''}${c.valor!=null?' · '+brl(c.valor):''}`;
+  $('ent-txt').value=`${CU.nome} ${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} TI ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  openM('mentrega');setTimeout(()=>{$('ent-txt').focus();$('ent-txt').select();},50);
+}
+async function confirmarEntrega(ev){
+  ev.preventDefault();
+  const c=CONTAS.find(x=>x.id===ENT_ID);if(!c)return;
+  try{await api('/api/contas/'+ENT_ID,{method:'PUT',body:{...c,situacao:'Entregue',entrega:$('ent-txt').value.trim(),forcar:true}});
+    closeM('mentrega');toast('Conta marcada como entregue!');await carregarContas(false);}catch(e){toast(e.message,'red');}
+}
+/* recorrentes */
+async function gerarRecorrentes(){
+  if(!can.editar())return;
+  if(!MES_SEL||MES_SEL==='ALL'){toast('Selecione um mês específico primeiro.','orange');return;}
+  const jaTem=new Set(contasDoMes(MES_SEL).filter(c=>c.venc_dia).map(c=>baseForn(c.fornecedor)+'|'+c.venc_dia));
+  const modelos=new Map();
+  CONTAS_ALL.filter(c=>c.venc_dia&&c.mes<MES_SEL).sort((a,b)=>a.mes.localeCompare(b.mes)||a.id-b.id).forEach(c=>modelos.set(c.fornecedor,c));
+  const novos=[...modelos.values()].filter(c=>!jaTem.has(baseForn(c.fornecedor)+'|'+c.venc_dia));
+  if(!novos.length){toast('Nenhuma conta recorrente pendente para este mês.','orange');return;}
+  if(!confirm(`Gerar ${novos.length} conta(s) recorrente(s) em ${mesLabel(MES_SEL)}?\n\n`+novos.map(c=>`• ${c.fornecedor} (todo dia ${c.venc_dia})`).join('\n')))return;
+  try{await api('/api/contas/bulk',{method:'POST',body:{items:novos.map(c=>({mes:MES_SEL,fornecedor:c.fornecedor,venc_dia:c.venc_dia,obs:c.obs,situacao:'Não entregue'}))}});
+    toast(`${novos.length} conta(s) recorrente(s) gerada(s)!`);await carregarContas(false);}catch(e){toast(e.message,'red');}
+}
+
+/* ═══════════════ Exportar / imprimir ═══════════════ */
+function baixar(nome,conteudo,tipo){const b=new Blob(['\ufeff'+conteudo],{type:tipo});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
+const csvCel=v=>{v=String(v==null?'':v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+function exportarCSV(){
+  const l=filtrarContas();
+  if(!l.length){toast('Nada para exportar.','orange');return;}
+  const linhas=[['MÊS','INSTITUIÇÃO','Nº NF','Nº DOC','PARCELA','VALOR','EMISSÃO','VENCIMENTO','DATA DE ENTREGA','SITUAÇÃO','OBSERVAÇÕES']];
+  l.forEach(c=>linhas.push([mesLabel(c.mes),c.fornecedor,c.nf,c.doc,c.parcela,c.valor!=null?c.valor.toFixed(2).replace('.',','):'',fmtData(c.emissao),c.vencimento?fmtData(c.vencimento):(c.venc_dia?`${c.venc_dia}/MÊS`:''),c.entrega,situacaoView(c).txt.toUpperCase(),c.obs]));
+  baixar(`contas-${MES_SEL==='ALL'?'todas':MES_SEL}.csv`,linhas.map(r=>r.map(csvCel).join(';')).join('\r\n'),'text/csv;charset=utf-8');
+}
+function imprimirMes(){
+  const l=filtrarContas();
+  if(!l.length){toast('Nada para imprimir.','orange');return;}
+  const all=MES_SEL==='ALL';
+  $('parea').innerHTML=`<div class="pr"><h1>CONTAS A PAGAR ${all?'— TODOS OS MESES':'— MÊS: '+mesLabel(MES_SEL)}</h1>
+   <p>Emitido em ${new Date().toLocaleString('pt-BR')} por ${esc(CU.nome)} · ${l.length} conta(s)</p>
+   <table><thead><tr>${all?'<th>Mês</th>':''}<th>Instituição</th><th>Nº NF</th><th>Nº DOC</th><th>Parcela</th><th>Valor</th><th>Emissão</th><th>Vencimento</th><th>Data de entrega</th><th>Situação</th><th>Obs.</th></tr></thead><tbody>`+
+   l.map(c=>`<tr>${all?`<td>${mesCurto(c.mes)}</td>`:''}<td>${esc(c.fornecedor)}</td><td>${esc(c.nf)}</td><td>${esc(c.doc)}</td><td>${esc(c.parcela)}</td><td class="r">${c.valor!=null?brl(c.valor):''}</td><td>${fmtData(c.emissao)}</td><td>${c.vencimento?fmtData(c.vencimento):(c.venc_dia?c.venc_dia+'/MÊS':'')}</td><td>${esc(c.entrega)}</td><td>${situacaoView(c).txt.toUpperCase()}</td><td>${esc(c.obs)}</td></tr>`).join('')+
+   `</tbody><tfoot><tr><td colspan="${all?5:4}">TOTAL</td><td class="r">${brl(somaValor(l))}</td><td colspan="5"></td></tr></tfoot></table></div>`;
+  window.print();
+}
+
+/* ═══════════════ Dashboard ═══════════════ */
+function renderDashboard(){
+  const all=MES_SEL==='ALL';
+  const base=all?CONTAS:contasDoMes(MES_SEL);
+  const ent=base.filter(c=>c.situacao==='Entregue'),pen=base.filter(c=>c.situacao!=='Entregue'&&!aguardando(c)),esp=base.filter(aguardando);
+  $('dash-stats').innerHTML=
+   `<div class="sc"><div class="lbl">Total ${all?'geral':'do mês'}</div><div class="val">${brl(somaValor(base))}</div><div class="sub">${all?'todos os meses':mesLabel(MES_SEL)}</div></div>`+
+   `<div class="sc"><div class="lbl">Contas</div><div class="val">${base.length}</div><div class="sub">cadastradas</div></div>`+
+   `<div class="sc green"><div class="lbl">Entregues</div><div class="val">${ent.length}</div><div class="sub">${brl(somaValor(ent))}</div></div>`+
+   `<div class="sc amber"><div class="lbl">Não entregues</div><div class="val">${pen.length}</div><div class="sub">${brl(somaValor(pen))}</div></div>`+
+   `<div class="sc" style="--bc:#94a3b8"><div class="lbl">Aguardando fatura</div><div class="val">${esp.length}</div><div class="sub">contas fixas sem nota</div></div>`;
+  /* total por mês */
+  const ms=listaMeses();
+  const tot=ms.map(m=>{const l=contasDoMes(m);const e=somaValor(l.filter(c=>c.situacao==='Entregue'));const p=somaValor(l.filter(c=>c.situacao!=='Entregue'));return {m,e,p,t:e+p};});
+  const mx=Math.max(1,...tot.map(x=>x.t));
+  $('dash-meses').innerHTML=tot.length?tot.map(x=>`<div class="brow ${MES_SEL===x.m?'sel':''}" onclick="selecionarMes('${x.m}',true)" title="Ver contas de ${mesLabel(x.m)}">
+    <span class="bl">${mesCurto(x.m)}</span>
+    <div class="btrack"><div class="bfill bg-g" style="width:${x.e/mx*100}%"></div><div class="bfill bg-a" style="width:${x.p/mx*100}%"></div></div>
+    <span class="bv">${brl(x.t)}</span></div>`).join(''):'<div class="empty">Sem dados</div>';
+  /* instituições */
+  $('dash-forn-mes').textContent=all?'todos os meses':mesCurto(MES_SEL);
+  const g=new Map();base.forEach(c=>{if(c.valor==null)return;const k=baseForn(c.fornecedor);g.set(k,(g.get(k)||0)+c.valor);});
+  const top=[...g.entries()].sort((a,b)=>b[1]-a[1]).slice(0,8);const tm=Math.max(1,...top.map(x=>x[1]));
+  $('dash-forn').innerHTML=top.length?top.map(([n,v])=>`<div class="brow forn"><span class="bl" title="${esc(n)}">${esc(n)}</span><div class="btrack"><div class="bfill bg-b" style="width:${v/tm*100}%"></div></div><span class="bv">${brl(v)}</span></div>`).join(''):'<div class="empty">Sem valores neste período</div>';
+  /* pendentes */
+  const pend=CONTAS.filter(c=>c.situacao!=='Entregue'&&!aguardando(c)).sort((a,b)=>(vencEfetivo(a)||'9999').localeCompare(vencEfetivo(b)||'9999'));
+  $('dash-pend-n').textContent=pend.length+' conta(s)';
+  $('dash-pend').innerHTML=pend.length?`<table class="mini">`+pend.slice(0,10).map(c=>`<tr class="click" onclick="selecionarMes('${c.mes}',true)"><td><b>${esc(c.fornecedor)}</b><span class="sub">${mesCurto(c.mes)}${c.nf?' · NF '+esc(c.nf):''}${c.parcela?' · '+esc(c.parcela):''}</span></td><td class="num">${brl(c.valor)}</td><td class="num">${fmtData(vencEfetivo(c))||'—'}${prazoChip(c)?'<br>'+prazoChip(c):''}</td></tr>`).join('')+`</table>${pend.length>10?`<div class="sub" style="margin-top:8px">+ ${pend.length-10} outras…</div>`:''}`:'<div class="empty"><div class="ei">✅</div>Todas as contas foram entregues</div>';
+  /* próximos 7 dias */
+  const h=hojeISO();
+  const prox=CONTAS.filter(c=>{const v=vencEfetivo(c);if(!v||aguardando(c))return false;const d=diasEntre(h,v);return d>=0&&d<=7;}).sort((a,b)=>vencEfetivo(a).localeCompare(vencEfetivo(b)));
+  $('dash-prox').innerHTML=prox.length?`<table class="mini">`+prox.map(c=>{const sv=situacaoView(c);const d=diasEntre(h,vencEfetivo(c));return `<tr class="click" onclick="selecionarMes('${c.mes}',true)"><td><b>${esc(c.fornecedor)}</b><span class="sub">${d===0?'Hoje':d===1?'Amanhã':'em '+d+' dias'} · ${fmtData(vencEfetivo(c))}</span></td><td class="num">${brl(c.valor)}</td><td class="num"><span class="badge ${sv.cls}">${sv.txt}</span></td></tr>`;}).join('')+'</table>':'<div class="empty"><div class="ei">🗓️</div>Nenhum vencimento nos próximos 7 dias</div>';
+}
+
+/* ═══════════════ Usuários ═══════════════ */
+async function carregarUsuarios(){
+  if(!can.admin())return;
+  try{USERS=(await api('/api/users')).users;renderUsuarios();}catch(e){toast(e.message,'red');}
+}
+function renderUsuarios(){
+  const nome={admin:'Administrador',operador:'Operador',visualizador:'Visualizador'};
+  $('utbody').innerHTML=USERS.map(u=>`<tr>
+    <td class="mono">${esc(u.login)}</td><td>${esc(u.nome)}</td>
+    <td><span class="badge role-${u.perfil}">${nome[u.perfil]}</span></td>
+    <td class="mono">${u.ultimo_acesso?new Date(u.ultimo_acesso).toLocaleString('pt-BR'):'—'}</td>
+    <td>${u.ativo?'<span class="badge b-green">Ativo</span>':'<span class="badge b-gray">Inativo</span>'}</td>
+    <td><div class="acts"><button class="btn-ic" onclick="abrirUsuario(${u.id})" title="Editar" aria-label="Editar">${IC.edit}</button>
+    ${u.id!==CU.id?`<button class="btn-ic del" onclick="excluirUsuario(${u.id})" title="Excluir" aria-label="Excluir">${IC.trash}</button>`:''}</div></td></tr>`).join('');
+}
+let EDIT_USER=null;
+function abrirUsuario(id){
+  EDIT_USER=id||null;const u=id?USERS.find(x=>x.id===id):null;
+  $('musr-tit').textContent=u?'Editar Usuário':'Novo Usuário';
+  $('u-login').value=u?u.login:'';$('u-login').disabled=!!u;
+  $('u-nome').value=u?u.nome:'';$('u-perfil').value=u?u.perfil:'operador';
+  $('u-ativo').value=u&&!u.ativo?'0':'1';$('u-ativo-box').classList.toggle('hide',!u);
+  $('u-senha').value='';$('u-senha').required=!u;$('u-senha-lbl').textContent=u?'Nova senha (deixe vazio para manter)':'Senha *';
+  openM('musr');
+}
+async function salvarUsuario(ev){
+  ev.preventDefault();
+  try{
+    if(EDIT_USER){const b={nome:$('u-nome').value,perfil:$('u-perfil').value,ativo:$('u-ativo').value==='1'};if($('u-senha').value)b.senha=$('u-senha').value;
+      await api('/api/users/'+EDIT_USER,{method:'PUT',body:b});toast('Usuário atualizado!');}
+    else{await api('/api/users',{method:'POST',body:{login:$('u-login').value,nome:$('u-nome').value,perfil:$('u-perfil').value,senha:$('u-senha').value}});toast('Usuário criado!');}
+    closeM('musr');carregarUsuarios();
+  }catch(e){toast(e.message,'red');}
+}
+async function excluirUsuario(id){
+  const u=USERS.find(x=>x.id===id);if(!u||!confirm(`Excluir o usuário "${u.login}"?`))return;
+  try{await api('/api/users/'+id,{method:'DELETE'});toast('Usuário removido.','red');carregarUsuarios();}catch(e){toast(e.message,'red');}
+}
+function abrirSenha(){$('s-atual').value='';$('s-nova').value='';openM('msenha');}
+async function salvarSenha(ev){
+  ev.preventDefault();
+  try{await api('/api/me/senha',{method:'POST',body:{atual:$('s-atual').value,nova:$('s-nova').value}});closeM('msenha');toast('Senha alterada!');}catch(e){toast(e.message,'red');}
+}
+
+/* ═══════════════ Logs ═══════════════ */
+const LOG_ICON={login:'🟢',logout:'⚫',criar:'➕',excluir:'🗑️',editar:'✏️',login_falha:'🔴',importar:'📥'};
+async function carregarLogs(){
+  if(!can.admin())return;
+  try{LOGS=(await api('/api/logs?limit=2000')).logs;renderLogs();}catch(e){toast(e.message,'red');}
+}
+function logsFiltrados(){
+  const q=norm($('ls').value),f=$('lf').value;
+  return LOGS.filter(l=>(!f||l.acao===f)&&(!q||norm([l.user,l.nome,l.acao,l.detalhe,l.ip].join(' ')).includes(q)));
+}
+function renderLogs(){
+  const l=logsFiltrados().slice(0,500);
+  $('ltbody').innerHTML=l.length?l.map(x=>`<tr><td class="mono">${new Date(x.ts).toLocaleString('pt-BR')}</td><td><b>${esc(x.user)}</b></td>
+   <td><span class="badge ${x.perfil==='admin'?'role-admin':x.perfil==='operador'?'role-operador':'role-visualizador'}">${esc(x.perfil)}</span></td>
+   <td>${LOG_ICON[x.acao]||'•'} ${esc(x.acao)}</td><td style="max-width:420px;font-size:12px">${esc(x.detalhe)}</td><td class="mono">${esc(x.ip||'')}</td></tr>`).join(''):'<tr><td colspan="6"><div class="empty">Nenhum log encontrado</div></td></tr>';
+}
+function exportarLogs(){
+  const l=logsFiltrados();if(!l.length){toast('Nada para exportar.','orange');return;}
+  baixar('logs-auditoria.csv',[['DATA/HORA','USUÁRIO','PERFIL','AÇÃO','DETALHE','IP'],...l.map(x=>[new Date(x.ts).toLocaleString('pt-BR'),x.user,x.perfil,x.acao,x.detalhe,x.ip])].map(r=>r.map(csvCel).join(';')).join('\r\n'),'text/csv;charset=utf-8');
+}
+
+/* ═══════════════ Início ═══════════════ */
+(async function init(){
+  if(!TOKEN)return;
+  try{CU=(await api('/api/me')).user;await entrarNoApp();}
+  catch(e){if(TOKEN)sairLocal();}
+})();
+</script>
+</body>
+</html>

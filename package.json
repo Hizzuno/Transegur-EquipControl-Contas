@@ -1,0 +1,12 @@
+{
+  "name": "equipcontrol-gestao-de-contas",
+  "version": "1.0.0",
+  "description": "EquipControl - Gestão de Contas (contas a pagar) com API Node.js e banco SQLite",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^9.6.0"
+  }
+}
