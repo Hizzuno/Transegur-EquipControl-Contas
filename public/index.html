@@ -887,8 +887,13 @@ async function removerMes(){ // "－ Mês": só OCULTA o mês; nenhuma conta é 
 function addMesExtra(v){if(!/^\d{4}-\d{2}$/.test(v))return;if(HIDDEN.includes(v)){mostrarMes(v);return;}if(!EXTRA_MESES.includes(v))EXTRA_MESES.push(v);MES_SEL=v;renderTudo();}
 
 /* ═══════════════ Contas ═══════════════ */
+let NOVA_ID=null,NOVA_ORD='';
 function renderContas(){
   const l=filtrarContas();
+  if(NOVA_ID!=null){ /* boleto recém-criado fica no topo até mudar a ordenação */
+    if(NOVA_ORD!==SORT.k+SORT.dir)NOVA_ID=null;
+    else{const i=l.findIndex(c=>c.id===NOVA_ID);if(i>0)l.unshift(...l.splice(i,1));}
+  }
   const all=MES_SEL==='ALL';
   setTxt($('contas-sub'),all?'Todas as contas de todos os meses':`Contas a pagar — ${mesLabel(MES_SEL)}`);
   const base=all?CONTAS:contasDoMes(MES_SEL);
@@ -910,7 +915,7 @@ function renderContas(){
     const cv=catView(c);
     const cls=(sv.txt==='Entregue'?'':(sv.txt==='Aguardando fatura'?'wait':'pend'))+(cv.row?' '+cv.row:'');
     const docDif=c.doc&&c.doc!==c.nf?`<span class="sub">DOC: ${esc(c.doc)}</span>`:'';
-    return `<tr class="${cls}">
+    return `<tr data-cid="${c.id}" class="${cls}">
       <td class="forn" data-label="Instituição">${esc(c.fornecedor)}${all?`<span class="tag">${mesCurto(c.mes)}</span>`:''}</td>
       <td data-label="Categoria">${cv.txt?`<span class="badge cat ${cv.cls}" title="${esc(c.categoria)}">${cv.txt}</span>`:'<span class="sub">—</span>'}</td>
       <td data-label="NF / DOC"><span class="mono">${esc(c.nf||c.doc||'—')}</span>${docDif}</td>
@@ -1008,12 +1013,161 @@ async function enviarConta(metodo,url,body){
     throw e;
   }
 }
+/* ── conta nova: a folha vira aviãozinho e voa até a lista ── */
+function voarConta(b,alvoId){
+  if(ABA!=='contas')goNav('contas');
+  const linha=()=>alvoId!=null?document.querySelector(`tr[data-cid="${alvoId}"]`):null;
+  const alvo=linha()||document.querySelector('.tcontas thead');
+  alvo.scrollIntoView({block:'center'});
+  const piscar=()=>{const tr=linha();if(tr)tr.querySelectorAll('td').forEach(td=>td.animate&&td.animate([{backgroundColor:'transparent'},{backgroundColor:'rgba(59,130,246,.6)',offset:.4},{backgroundColor:'transparent'}],{duration:1300,easing:'ease-in-out'}));};
+  if(REDUZ())return piscar();
+  const W=innerWidth,H=innerHeight,F=900,dpr=Math.min(devicePixelRatio||1,1.25),DUR=3.2;
+  const cv=document.createElement('canvas');
+  cv.width=W*dpr;cv.height=H*dpr;
+  cv.style.cssText=`position:fixed;inset:0;width:${W}px;height:${H}px;z-index:9999;cursor:pointer`;
+  document.body.appendChild(cv);
+  const g=cv.getContext('2d');
+  const r=alvo.getBoundingClientRect();
+  const zx=r.left+Math.min(r.width/2,W*.4),zy=r.top+r.height/2;
+  const cx=W/2,cy=H/2,tam=Math.min(1.25,Math.min(W,H)/560);
+  const lim=v=>v<0?0:v>1?1:v,liso=v=>{v=lim(v);return v*v*v*(v*(v*6-15)+10);};
+  const unit=v=>{const m=Math.hypot(...v)||1;return v.map(x=>x/m);};
+  const dot=(a,c)=>a[0]*c[0]+a[1]*c[1]+a[2]*c[2];
+  const cross=(a,c)=>[a[1]*c[2]-a[2]*c[1],a[2]*c[0]-a[0]*c[2],a[0]*c[1]-a[1]*c[0]];
+  /* cada conta sorteia um formato diferente do anterior, com no máximo UMA volta */
+  const rnd=(a,b)=>a+Math.random()*(b-a),sen=Math.random()<.5?-1:1,PI=Math.PI;
+  let tipo;do{tipo=Math.floor(Math.random()*5);}while(tipo===window.ROTA_ANT);
+  window.ROTA_ANT=tipo;
+  const fi=rnd(0,2*PI),ux=Math.cos(fi),uy=Math.sin(fi);
+  /* gira: desloca (ao longo de fi, de lado) para coordenadas da tela */
+  const gira=(a,l)=>[a*ux-l*sen*uy,a*uy+l*sen*ux];
+  const oval=(rx,ry,u)=>{const q=sen*2*PI*u-PI/2;return[rx*(Math.cos(q)),ry*(Math.sin(q)+1)*(uy<0?-1:1)];};
+  const forma=[
+    u=>gira(H*.42*Math.sin(PI*u),H*.17*Math.sin(2*PI*u)),       // gota
+    u=>oval(W*.3,H*.16,u),                                      // oval deitado
+    u=>oval(W*.11,H*.33,u),                                     // loop em pé
+    u=>gira(H*.2*Math.sin(PI*u),H*.12*Math.sin(2*PI*u)),        // mergulho ao fundo
+    u=>gira(W*.14*Math.sin(2*PI*u)**2*(u<.5?1:.3),H*.38*Math.sin(PI*u)) // arco aberto, sem loop
+  ][tipo];
+  const base=u=>[cx+(zx-cx)*u,cy+(zy-cy)*u],off=[];
+  for(let i=0;i<=200;i++)off.push(forma(i/200));
+  /* encolhe só o necessário para a rota não sair da tela */
+  let esq=1;
+  off.forEach((o,i)=>{const b0=base(i/200);[[b0[0],o[0],W],[b0[1],o[1],H]].forEach(([p0,d,max])=>{
+    if(d>0)esq=Math.min(esq,Math.max(0,max-40-p0)/d);else if(d<0)esq=Math.min(esq,Math.max(0,p0-40)/-d);});});
+  esq=Math.max(.45,esq);
+  const fundo=tipo===3?1300:rnd(0,450);
+  const A=off.map((o,i)=>{const u=i/200,b0=base(u);return[b0[0]+o[0]*esq,b0[1]+o[1]*esq,fundo*Math.sin(PI*u)**2+300*u*u*u];}),D=[0];
+  for(let i=1;i<A.length;i++)D.push(D[i-1]+Math.hypot(A[i][0]-A[i-1][0],A[i][1]-A[i-1][1],(A[i][2]-A[i-1][2])*.3));
+  const L=D[D.length-1];
+  const pos=d=>{d=Math.max(0,Math.min(L,d));let a=0,c=D.length-1;while(c-a>1){const m=a+c>>1;D[m]>d?c=m:a=m;}const k=(d-D[a])/(D[c]-D[a]||1);return A[a].map((x,i)=>x+(A[c][i]-x)*k);};
+  const mundo=p=>{const s=F/(F+p[2]);return[(p[0]-cx)/s,(cy-p[1])/s,p[2]];};
+  /* avião de papel: asas em dois planos, pontas dobradas e quilha. c = [cor na sombra, cor na luz] */
+  const faces=[],N=[0,92,0];
+  for(const l of[1,-1]){
+    faces.push({v:[N,[52*l,-46,10],[22*l,-40,2],[4*l,-50,0]],c:[[147,170,220],[255,255,255]]}); // asa
+    faces.push({v:[N,[72*l,-58,28],[52*l,-46,10]],c:[[37,99,235],[125,211,252]]});             // ponta dobrada
+    faces.push({v:[N,[4*l,-50,0],[0,-40,-30]],c:[[30,41,120],[99,130,246]]});                   // quilha
+  }
+  const luz=unit([-.4,-.7,-.6]);
+  const rastro=[],pontas=[],faiscas=[];let t=0,ant,fim=false,pousou=false,f=[0,1,0],up=[0,0,-1];
+  const acabar=()=>{if(fim)return;fim=true;cv.remove();if(!pousou)piscar();};
+  cv.onclick=acabar;
+  function quadro(now){
+    if(fim)return;
+    const dt=Math.min(.05,(now-(ant||now))/1000);ant=now;t+=dt;
+    g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+    const u=lim(t/DUR),anda=u+(liso(u)-u)*.35,d=anda*L,p=pos(d);
+    const vira=liso((t-.12)/.6),pouso=liso((u-.84)/.16);
+    /* direção e inclinação amortecidas */
+    const a=mundo(pos(d-25)),c=mundo(pos(d+45)),v=unit(c.map((x,i)=>x-a[i]));
+    const am=1-Math.exp(-dt*9);
+    f=unit(f.map((x,i)=>x+(v[i]-x)*am));
+    const ref=unit([.2+.16*Math.sin(t*8),.55,-.8]); // balanço do vento
+    up=up.map((x,i)=>x+(ref[i]-x)*am*.5);
+    const k=dot(up,f);up=unit(up.map((x,i)=>x-f[i]*k));
+    const dr=cross(up,f);
+    const s=F/(F+p[2]),esc=tam*(.35+.65*vira)*(1-.7*pouso);
+    const proj=q=>{const w=[0,1,2].map(i=>(dr[i]*q[0]+f[i]*q[1]+up[i]*q[2])*esc);const m=F/(F+p[2]+w[2]);return[p[0]+w[0]*m,p[1]-w[1]*m,p[2]+w[2]];};
+    /* rastro em fita */
+    if(u>0&&u<1)rastro.push({x:p[0],y:p[1],w:11*s*esc,t});
+    while(rastro.length&&t-rastro[0].t>.6)rastro.shift();
+    for(let i=1;i<rastro.length;i++){
+      const q=rastro[i-1],n=rastro[i],vida=lim(1-(t-n.t)/.6);
+      g.strokeStyle=`rgba(96,165,250,${vida*vida*.55})`;g.lineWidth=n.w*vida;g.lineCap='butt';
+      g.beginPath();g.moveTo(q.x,q.y);g.lineTo(n.x,n.y);g.stroke();
+    }
+    /* sombra: afasta e desfoca conforme o avião sobe do "papel" */
+    if(vira>0&&u<1){
+      const alt=18+55*Math.sin(Math.PI*u);
+      g.save();g.fillStyle=`rgba(0,0,0,${.18*vira*(1-pouso)})`;
+      faces.forEach(o=>{g.beginPath();o.v.map(proj).forEach((x,i)=>g[i?'lineTo':'moveTo'](x[0]+alt*.6,x[1]+alt));g.fill();});
+      g.restore();
+      /* vórtices nas pontas das asas e faíscas pela cauda */
+      pontas.push({p:[1,-1].map(l=>proj([72*l,-58,28])),t});
+      if(Math.random()<.3){const c=proj([0,-55,0]);faiscas.push({x:c[0],y:c[1],vx:(Math.random()-.5)*70-f[0]*60,vy:(Math.random()-.5)*70+f[1]*60,t,r:1+Math.random()*2.2*s});}
+    }
+    while(pontas.length&&t-pontas[0].t>.4)pontas.shift();
+    g.lineCap='round';
+    for(let i=1;i<pontas.length;i++){
+      const vida=lim(1-(t-pontas[i].t)/.4);g.strokeStyle=`rgba(186,230,253,${vida*.8})`;g.lineWidth=.4+1.6*vida;
+      for(const l of[0,1]){g.beginPath();g.moveTo(...pontas[i-1].p[l].slice(0,2));g.lineTo(...pontas[i].p[l].slice(0,2));g.stroke();}
+    }
+    while(faiscas.length&&t-faiscas[0].t>.7)faiscas.shift();
+    for(const q of faiscas){
+      const id=t-q.t,vida=1-id/.7;if(vida<=0)continue;
+      g.fillStyle=`rgba(147,197,253,${vida})`;g.beginPath();g.arc(q.x+q.vx*id,q.y+q.vy*id+40*id*id,q.r*vida,0,6.283);g.fill();
+    }
+    if(vira>0&&u<1){
+      g.globalAlpha=vira;
+      faces.map(o=>{const q=o.v.map(proj);return{q,o,z:q.reduce((t,x)=>t+x[2],0)/q.length};}).sort((x,y)=>y.z-x.z).forEach(({q,o})=>{
+        const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+        const bri=Math.abs(dot(unit(cross(sub(q[1],q[0]),sub(q[2],q[0]))),luz));
+        const cor=k=>`rgb(${o.c[0].map((v,i)=>Math.round(v+(o.c[1][i]-v)*lim(bri*.85+k)))})`;
+        const cauda=q[q.length-1];
+        const gr=g.createLinearGradient(q[0][0],q[0][1],cauda[0],cauda[1]);
+        gr.addColorStop(0,cor(.3));gr.addColorStop(1,cor(0));
+        g.beginPath();q.forEach((x,i)=>g[i?'lineTo':'moveTo'](x[0],x[1]));g.closePath();
+        
+        g.fillStyle=gr;g.fill();
+        g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=.8;g.lineJoin='round';g.stroke();
+      });
+      g.globalAlpha=1;
+    }
+    /* cartão do boleto que se recolhe e vira o avião */
+    if(vira<1){
+      const m=tam*(1-.8*vira);
+      g.save();g.translate(p[0],p[1]);g.scale(m*(1-.5*vira),m);g.globalAlpha=1-vira;
+      const gr=g.createLinearGradient(-110,-65,110,65);gr.addColorStop(0,'#2563eb');gr.addColorStop(1,'#1e1b4b');
+      g.fillStyle=gr;g.beginPath();g.roundRect?g.roundRect(-110,-65,220,130,18):g.rect(-110,-65,220,130);g.fill();
+      g.strokeStyle='rgba(255,255,255,.35)';g.stroke();
+      g.textAlign='center';g.fillStyle='#bfdbfe';g.font='600 14px system-ui,sans-serif';g.fillText(String(b.fornecedor).slice(0,22),0,-20);
+      g.fillStyle='#fff';g.font='800 28px system-ui,sans-serif';g.fillText(b.valor!=null&&b.valor!==''?brl(+b.valor):'Novo boleto',0,20);
+      g.restore();
+    }
+    if(u>=1){
+      if(!pousou){pousou=t;piscar();}
+      const h=(t-pousou)/.6;
+      if(h>=1)return acabar();
+      g.strokeStyle=`rgba(96,165,250,${1-h})`;g.lineWidth=2.5*(1-h);g.beginPath();g.arc(zx,zy,8+70*(1-(1-h)**3),0,6.283);g.stroke();
+      /* estouro de confetes na chegada */
+      for(let i=0;i<12;i++){
+        const an=i*6.283/12,ra=(1-(1-h)**3)*(45+(i%3)*28);
+        g.fillStyle=`hsla(${190+(i%4)*25},95%,65%,${1-h})`;
+        g.beginPath();g.arc(zx+Math.cos(an)*ra,zy+Math.sin(an)*ra+30*h*h,3.5*(1-h),0,6.283);g.fill();
+      }
+    }
+    requestAnimationFrame(quadro);
+  }
+  requestAnimationFrame(()=>requestAnimationFrame(quadro));
+}
 async function salvarConta(ev){
   ev.preventDefault();
   const b=lerFormConta();if(!b)return;
   if(!b.fornecedor||!b.mes){toast('Preencha instituição e mês.','red');return;}
   if(b.venc_dia&&!(b.venc_dia>=1&&b.venc_dia<=31)){toast('Dia de vencimento inválido.','red');return;}
   const btn=$('f-salvar');btn.disabled=true;
+  const antes=new Set(CONTAS.map(c=>c.id));let nova=false;
   try{
     if(EDIT_ID){
       await enviarConta('PUT','/api/contas/'+EDIT_ID,b);toast('Conta atualizada!');
@@ -1036,10 +1190,15 @@ async function salvarConta(ev){
       }
       await enviarConta('POST','/api/contas',b);
       if(items.length){await api('/api/contas/bulk',{method:'POST',body:{items}});extra=` + ${items.length} parcela(s) seguinte(s).`;}
-      toast('Conta cadastrada!'+extra);
+      nova=true;toast('Conta cadastrada!'+extra);
       if(MES_SEL!=='ALL'&&b.mes!==MES_SEL)MES_SEL=b.mes;
     }
     closeM('mconta');await carregarContas(false);
+    if(nova){
+      const c=CONTAS.find(x=>!antes.has(x.id)&&x.mes===b.mes);
+      if(c){$('cs').value='';for(const id of['csit','ccat'])$(id).selectedIndex=0;NOVA_ID=c.id;NOVA_ORD=SORT.k+SORT.dir;renderContas();}
+      voarConta(b,c&&c.id);
+    }
   }catch(e){toast(e.message,'red');}
   btn.disabled=false;
 }
