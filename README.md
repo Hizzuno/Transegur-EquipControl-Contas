@@ -81,3 +81,6 @@ public/favicon.svg     ícone
 seed/contas-seed.json  dados de exemplo (importados na 1ª execução)
 data/                  banco de dados (criado automaticamente)
 ```
+## Idealizadores e atualizações
+
+Atualizações de layout e apresentação dos dados por **Gabriel Eugênio** e **Maiara Junia**.
