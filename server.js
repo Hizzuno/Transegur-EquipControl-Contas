@@ -78,6 +78,11 @@ db.exec(`
   );
 `);
 
+/* Migração: coluna "categoria" (Boleto de compras / Pagamento fixo mensal) */
+if (!db.prepare('PRAGMA table_info(contas)').all().some((c) => c.name === 'categoria')) {
+  db.exec("ALTER TABLE contas ADD COLUMN categoria TEXT NOT NULL DEFAULT ''");
+}
+
 const now = () => new Date().toISOString();
 const getMeta = (k) => { const r = db.prepare('SELECT value FROM meta WHERE key = ?').get(k); return r ? r.value : null; };
 const setMeta = (k, v) => db.prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(k, String(v));
@@ -111,9 +116,9 @@ setInterval(() => { const t = Date.now(); for (const [k, s] of sessions) if (s.e
 function inserirConta(c, por) {
   const t = now();
   const r = db.prepare(`INSERT INTO contas
-    (mes, fornecedor, nf, doc, parcela, valor, emissao, vencimento, venc_dia, entrega, situacao, obs, ordem, criado_em, atualizado_em, atualizado_por)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
-    .run(c.mes, c.fornecedor, c.nf, c.doc, c.parcela, c.valor, c.emissao, c.vencimento, c.venc_dia, c.entrega, c.situacao, c.obs, c.ordem || 0, t, t, por || null);
+    (mes, fornecedor, categoria, nf, doc, parcela, valor, emissao, vencimento, venc_dia, entrega, situacao, obs, ordem, criado_em, atualizado_em, atualizado_por)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+    .run(c.mes, c.fornecedor, c.categoria || '', c.nf, c.doc, c.parcela, c.valor, c.emissao, c.vencimento, c.venc_dia, c.entrega, c.situacao, c.obs, c.ordem || 0, t, t, por || null);
   return Number(r.lastInsertRowid);
 }
 
@@ -138,12 +143,19 @@ function iniciar() {
     setMeta('seeded', '1');
     bumpRev();
   }
+  // Contas já existentes com "todo mês no dia X" são fixas mensais; as demais ficam sem categoria até serem editadas.
+  if (!getMeta('categoria_inicial')) {
+    db.prepare("UPDATE contas SET categoria = 'Pagamento fixo mensal' WHERE categoria = '' AND venc_dia IS NOT NULL").run();
+    setMeta('categoria_inicial', '1');
+    bumpRev();
+  }
 }
 
 /* ───────────────────────── Validação ───────────────────────── */
 const reData = /^\d{4}-\d{2}-\d{2}$/;
 const reMes = /^\d{4}-(0[1-9]|1[0-2])$/;
 const SITUACOES = ['Entregue', 'Não entregue'];
+const CATEGORIAS = ['Boleto de compras', 'Pagamento fixo mensal'];
 const str = (v, max) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max);
 
 function normalizar(b, permissivo) {
@@ -151,6 +163,7 @@ function normalizar(b, permissivo) {
   const c = {
     mes: str(b.mes, 7),
     fornecedor: str(b.fornecedor, 120),
+    categoria: CATEGORIAS.includes(b.categoria) ? b.categoria : '',
     nf: str(b.nf, 40),
     doc: str(b.doc, 40),
     parcela: str(b.parcela, 12),
@@ -182,7 +195,7 @@ function normalizar(b, permissivo) {
   return c;
 }
 
-const CAMPOS = { fornecedor: 'Instituição', nf: 'Nº NF', doc: 'Nº DOC', parcela: 'Parcela', valor: 'Valor', emissao: 'Emissão',
+const CAMPOS = { fornecedor: 'Instituição', categoria: 'Categoria', nf: 'Nº NF', doc: 'Nº DOC', parcela: 'Parcela', valor: 'Valor', emissao: 'Emissão',
   vencimento: 'Vencimento', venc_dia: 'Venc. mensal', entrega: 'Entrega', situacao: 'Situação', obs: 'Obs.', mes: 'Mês' };
 function diff(antes, depois) {
   const out = [];
@@ -291,6 +304,7 @@ async function api(req, res, url) {
     exige(user, 'admin', 'operador');
     const b = await lerCorpo(req);
     const c = normalizar(b);
+    if (!c.categoria) return enviar(res, 400, { erro: 'Selecione a categoria da conta (Boleto de compras ou Pagamento fixo mensal).' });
     if (c.nf && !b.forcar) {
       const dup = db.prepare('SELECT id FROM contas WHERE mes = ? AND fornecedor = ? AND nf = ? AND parcela = ?').get(c.mes, c.fornecedor, c.nf, c.parcela);
       if (dup) return enviar(res, 409, { erro: 'Já existe uma conta com a mesma instituição, NF e parcela neste mês.', duplicada: true });
@@ -351,8 +365,8 @@ async function api(req, res, url) {
         const dup = db.prepare('SELECT id FROM contas WHERE mes = ? AND fornecedor = ? AND nf = ? AND parcela = ? AND id <> ?').get(c.mes, c.fornecedor, c.nf, c.parcela, id);
         if (dup) return enviar(res, 409, { erro: 'Já existe outra conta com a mesma instituição, NF e parcela neste mês.', duplicada: true });
       }
-      db.prepare(`UPDATE contas SET mes=?, fornecedor=?, nf=?, doc=?, parcela=?, valor=?, emissao=?, vencimento=?, venc_dia=?, entrega=?, situacao=?, obs=?, atualizado_em=?, atualizado_por=? WHERE id=?`)
-        .run(c.mes, c.fornecedor, c.nf, c.doc, c.parcela, c.valor, c.emissao, c.vencimento, c.venc_dia, c.entrega, c.situacao, c.obs, now(), user.nome, id);
+      db.prepare(`UPDATE contas SET mes=?, fornecedor=?, categoria=?, nf=?, doc=?, parcela=?, valor=?, emissao=?, vencimento=?, venc_dia=?, entrega=?, situacao=?, obs=?, atualizado_em=?, atualizado_por=? WHERE id=?`)
+        .run(c.mes, c.fornecedor, c.categoria, c.nf, c.doc, c.parcela, c.valor, c.emissao, c.vencimento, c.venc_dia, c.entrega, c.situacao, c.obs, now(), user.nome, id);
       revelarMes(c.mes);
       const d = diff(atual, c);
       if (d) log(user, 'editar', `Conta editada: ${descConta(atual)} — ${d}`, req);
